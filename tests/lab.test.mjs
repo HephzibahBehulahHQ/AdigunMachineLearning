@@ -29,9 +29,9 @@ test('exports contain only reviewed synthetic fields and questions have unique o
  const output=csv(makeDataset({count:24}));assert.equal(output.split('\n')[0],'id,x,y,partition');assert.equal(output.trim().split('\n').length,25);assert.equal(challenges.length,10);
  for(const q of challenges){assert.equal(new Set(q.options).size,3);assert.ok(q.options[q.answer]);assert.ok(q.why.length>25);}
 });
-test('public build is an exact allowlist excluding all legacy coursework and data',async()=>{
+test('public build copies only reviewed application/resources and excludes raw legacy coursework',async()=>{
  const {spawnSync}=await import('node:child_process');const result=spawnSync(process.execPath,['scripts/build.mjs'],{cwd:new URL('..',import.meta.url),encoding:'utf8'});assert.equal(result.status,0,result.stderr);
- const actual=await fs.readdir(new URL('../dist',import.meta.url));assert.deepEqual(actual.sort(),['.nojekyll','.well-known','CNAME','app.mjs','hb-mark.png','index.html','lab.mjs','styles.css'].sort());
+ const actual=await fs.readdir(new URL('../dist',import.meta.url));assert.deepEqual(actual.sort(),['.nojekyll','.well-known','CNAME','app.mjs','hb-mark.png','index.html','lab.mjs','styles.css','csv-import.mjs','library.mjs','library-data.mjs','media','resources'].sort());
  assert.equal((await fs.readFile(new URL('../dist/CNAME',import.meta.url),'utf8')).trim(),'adigunmachinelearning.hephzibahbehulah.com');
- const html=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/\.csv["']|\.xlsx|\.ipynb|bike_store|customers|staffs/);
+ const html=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/First-Project-Global-Super-Store-Analysis-main|ML_Isaac_SQL_Assignment-main|GlobalSuperstore\.xlsx|bike_store\.db/);
 });

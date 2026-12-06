@@ -1,12 +1,14 @@
 # AdigunMachineLearning · Data Lab
 
-An independent browser laboratory for learning regression with original synthetic data. Generate linear, curved or outlier scenarios; choose a training/test split; fit linear or quadratic least squares; compare RMSE, MAE and R² against a training-mean baseline; inspect residuals; export the generated CSV and chart; and answer ten original questions.
+An independent browser laboratory for regression and the existing sales/SQL study projects. Generate synthetic observations or select numeric columns from a local CSV; fit linear or quadratic models; compare held-out RMSE, MAE and R² with a training-mean baseline; inspect residuals; and deliberately export selected results.
 
-The interface follows Hephzibah Behulah's cyan/gold sci-fi visual identity and five-brand header/footer. The charts are drawn from the actual generated data and fitted coefficients. No external AI, network API, account or uploaded data is used. Only the optional colour theme is stored locally.
+The searchable library integrates reviewed editions of the owner's existing Sales Exploration and Bicycle SQL notebooks, a corrected Python starter, twelve SQL exercises, table schemas and a dashboard/DAX blueprint. Seven entries provide fourteen working study downloads. The original source notebooks were inspected without execution; only the newly reviewed editions were tested on their explicitly synthetic companions.
+
+A genuine product screen recording, poster and captions are served locally. The interface retains the Hephzibah Behulah cyan/gold identity, official mark and five-brand header/footer. No external AI service, account, upload endpoint or runtime dependency on Admin/another product is used.
 
 ## Run and verify
 
-Requires Node 22 or later. No package installation is needed.
+Node 22 or later; no package installation is needed for the browser application.
 
 ```sh
 npm test
@@ -14,16 +16,24 @@ npm run build
 python3 -m http.server 8080 --directory dist
 ```
 
+The reviewed sales study downloads require local Python with pandas/openpyxl and matplotlib for the optional plot. The SQL notebook uses Python's standard-library sqlite3. The website displays code; it does not execute notebook/Python cells or arbitrary SQL.
+
 ## Publication boundary
 
-**Publish `dist` only.** `scripts/build.mjs` copies five named application files, the existing product CNAME and explicit product metadata. The existing nested coursework, XLSX/SQL databases, notebooks, customer/staff-labelled tables and images are not part of this application or its build. Their provenance has not been established; no public redistribution claim is made for them. Do not serve the repository root or use legacy branch-root Pages publication.
+**Publish `dist` only.** `scripts/build.mjs` lists every approved application, media and reviewed resource asset explicitly. It never traverses the old coursework directories. Raw notebooks with stored outputs, original CSV/customer/staff records, the original XLSX/database, Power BI connections/custom visuals and unverified classroom artwork are not copied. Every original educational file is accounted for in the separate private provenance/rights/PII review; no blanket redistribution rights are asserted.
 
-New lessons, numerical code, CSS and generated examples are original project material. The official company mark is reused from the corporate project. External NIST links are references, not bundled content.
+`scripts/prepare-study-resources.py` reconstructs the manually reviewed teaching editions and newly authored synthetic companions without reading raw coursework datasets or executing original cells. The companions are not anonymized original records. Rights and attribution are included in each study pack. Power BI definitions are a study blueprint: create the date table and relationship, then add each measure individually as instructed.
+
+## Local CSV privacy and limits
+
+The optional comma-separated UTF-8 importer accepts at most 2 MB, 10,000 rows, 64 columns and bounded fields. Quoted commas, escaped quotes and embedded line breaks are supported. Users choose complete numeric columns or explicit row position; nonfinite/missing selected values are rejected. Only selected numbers enter the model. Unselected text, file names and column choices are discarded after selection; no raw data is uploaded or automatically persisted. Clear/Reset invalidates pending reads and removes previous hidden metrics/residuals. Theme preference is the only localStorage value. Exports save data only when the user explicitly chooses them.
+
+Large local datasets use bounded chart/table previews; all selected rows contribute to fitting, metrics and numeric export. Identifiers/postcodes are not automatically meaningful predictive features. Original private data may be analysed locally without publishing it as a website resource.
 
 ## Numerical scope
 
-Least squares uses centred/scaled inputs and pivoted elimination for degrees zero through two. Tests independently verify known coefficients, metrics, singular inputs, held-out-label isolation and all supported scenario/split combinations. R² is shown as undefined when the target variance is zero; it can otherwise be negative. Synthetic examples do not establish real-world model performance or engineering safety.
+Least squares centres/scales inputs and uses pivoted elimination for degrees zero through two. Tests independently verify known coefficients, metrics, singular inputs, held-out-label isolation and all supported synthetic scenarios/splits. R² can be negative and is undefined for a constant target. Neither synthetic examples nor a single train/test split establish real-world model performance or engineering safety.
 
-## Release status
+## Releases
 
-The canonical existing hostname is `adigunmachinelearning.hephzibahbehulah.com`. The first Data Lab release is live and independently verified at this hostname. Public metadata describes this synthetic-data learning workflow; the historical coursework has not been migrated or cleared for redistribution. A CNAME or successful local build alone is not evidence that a future release is live.
+Canonical hostname: `adigunmachinelearning.hephzibahbehulah.com`. GitHub Pages Actions is the sole publisher and uploads only the reviewed `dist` artifact. The existing homepage notifier runs after successful publication. Public metadata describes working features; a CNAME, source merge or local build alone is not evidence that a release is live.
