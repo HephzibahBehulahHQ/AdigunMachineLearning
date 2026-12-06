@@ -31,7 +31,7 @@ test('exports contain only reviewed synthetic fields and questions have unique o
 });
 test('public build copies only reviewed application/resources and excludes raw legacy coursework',async()=>{
  const {spawnSync}=await import('node:child_process');const result=spawnSync(process.execPath,['scripts/build.mjs'],{cwd:new URL('..',import.meta.url),encoding:'utf8'});assert.equal(result.status,0,result.stderr);
- const actual=await fs.readdir(new URL('../dist',import.meta.url));assert.deepEqual(actual.sort(),['.nojekyll','.well-known','CNAME','app.mjs','hb-mark.png','index.html','lab.mjs','styles.css','csv-import.mjs','library.mjs','library-data.mjs','media','resources'].sort());
+ const actual=await fs.readdir(new URL('../dist',import.meta.url));assert.deepEqual(actual.sort(),['.nojekyll','.well-known','CNAME','app.mjs','hb-mark.png','index.html','lab.mjs','styles.css','csv-import.mjs','library.mjs','library-data.mjs','media','resources','studio.mjs'].sort());
  assert.equal((await fs.readFile(new URL('../dist/CNAME',import.meta.url),'utf8')).trim(),'adigunmachinelearning.hephzibahbehulah.com');
  const html=await fs.readFile(new URL('../dist/index.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.doesNotMatch(html,/First-Project-Global-Super-Store-Analysis-main|ML_Isaac_SQL_Assignment-main|GlobalSuperstore\.xlsx|bike_store\.db/);
 });
