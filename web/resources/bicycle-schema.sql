@@ -1,0 +1,10 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE brands(brand_id INTEGER PRIMARY KEY,brand_name TEXT NOT NULL);
+CREATE TABLE categories(category_id INTEGER PRIMARY KEY,category_name TEXT NOT NULL);
+CREATE TABLE customers(customer_id INTEGER PRIMARY KEY,first_name TEXT,last_name TEXT,phone TEXT,email TEXT,street TEXT,city TEXT,state TEXT,zip_code TEXT);
+CREATE TABLE stores(store_id INTEGER PRIMARY KEY,store_name TEXT,phone TEXT,email TEXT,street TEXT,city TEXT,state TEXT,zip_code TEXT);
+CREATE TABLE staffs(staff_id INTEGER PRIMARY KEY,first_name TEXT,last_name TEXT,email TEXT,phone TEXT,active INTEGER,store_id INTEGER REFERENCES stores(store_id),manager_id INTEGER REFERENCES staffs(staff_id));
+CREATE TABLE products(product_id INTEGER PRIMARY KEY,product_name TEXT,brand_id INTEGER REFERENCES brands(brand_id),category_id INTEGER REFERENCES categories(category_id),model_year INTEGER,list_price REAL);
+CREATE TABLE orders(order_id INTEGER PRIMARY KEY,customer_id INTEGER REFERENCES customers(customer_id),order_status INTEGER,order_date TEXT,required_date TEXT,shipped_date TEXT,store_id INTEGER REFERENCES stores(store_id),staff_id INTEGER REFERENCES staffs(staff_id));
+CREATE TABLE order_items(order_id INTEGER REFERENCES orders(order_id),item_id INTEGER,product_id INTEGER REFERENCES products(product_id),quantity INTEGER,list_price REAL,discount REAL,PRIMARY KEY(order_id,item_id));
+CREATE TABLE stocks(store_id INTEGER REFERENCES stores(store_id),product_id INTEGER REFERENCES products(product_id),quantity INTEGER,PRIMARY KEY(store_id,product_id));

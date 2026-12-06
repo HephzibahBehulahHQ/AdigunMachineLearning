@@ -1,0 +1,14 @@
+// Reviewed adaptation of the Revenue Growth % measure in the original Power BI template.
+// © Hephzibah Behulah. Use the included synthetic Orders workbook, not private source connections.
+// Study blueprint: create Calendar with Modeling > New table, then add EACH remaining definition separately with New measure.
+// This is not a single executable DAX Query View script.
+// Set Orders[Order Date] to Date type. Mark Calendar[Date] as the date table and relate it to Orders[Order Date].
+Calendar = CALENDAR(MIN(Orders[Order Date]), MAX(Orders[Order Date]))
+Total Sales = SUM(Orders[Sales])
+Total Profit = SUM(Orders[Profit])
+Total Units = SUM(Orders[Quantity])
+Order Count = DISTINCTCOUNT(Orders[Order ID])
+Revenue Growth % =
+VAR PreviousRevenue = CALCULATE([Total Sales], DATEADD(Calendar[Date], -1, YEAR))
+RETURN DIVIDE([Total Sales] - PreviousRevenue, PreviousRevenue)
+// Blank is intentional when no previous-year denominator exists; do not report invented 0% growth.

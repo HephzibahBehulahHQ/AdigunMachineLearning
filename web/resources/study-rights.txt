@@ -1,0 +1,3 @@
+Copyright © 2025–2026 Hephzibah Behulah.
+Reviewed study editions retain attribution to the existing owner-authored Sales Exploration and Bicycle SQL projects. Non-commercial study with attribution is permitted; commercial or institutional reuse requires the author's permission. This follows the owner's existing notebook notice rather than granting rights over third-party coursework data.
+All companion rows are newly authored synthetic examples, not the original workbook or customer/staff tables. The original source datasets, Power BI custom visuals and classroom artwork are not included. Contact the author through https://hephzibahbehulah.com/contact.
