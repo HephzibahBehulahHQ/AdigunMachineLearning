@@ -45,7 +45,7 @@ function question(){
  $('answers').replaceChildren(fragment);$('answer-feedback').textContent=chosen===undefined?'Choose an answer to reveal the explanation.':(chosen===item.answer?'Correct. ':'Try the highlighted answer. ')+item.why;$('previous-question').disabled=state.question===0;$('next-question').textContent=state.question===challenges.length-1?'Start again ↻':'Next question →';
 }
 $('controls').addEventListener('submit',event=>{event.preventDefault();fit();});for(const id of ['scenario','noise','count','split'])$(id).addEventListener('input',generate);
-$('degree').addEventListener('change',()=>{if(state.result)fit();});$('new-data').addEventListener('click',()=>{state.seed++;generate();});$('reset').addEventListener('click',()=>{$('controls').reset();state.seed=17;generate();});
+$('degree').addEventListener('change',()=>{if(state.result)fit();});$('new-data').addEventListener('click',()=>{state.seed++;generate();});$('reset').addEventListener('click',()=>{HTMLFormElement.prototype.reset.call($('controls'));state.seed=17;generate();});
 $('export-csv').addEventListener('click',()=>download(csv(state.points),'text/csv;charset=utf-8','adigun-synthetic-data.csv'));
 $('export-svg').addEventListener('click',()=>download(new XMLSerializer().serializeToString($('plot')),'image/svg+xml;charset=utf-8','adigun-data-lab-chart.svg'));
 $('previous-question').addEventListener('click',()=>{state.question=Math.max(0,state.question-1);question();});$('next-question').addEventListener('click',()=>{state.question=(state.question+1)%challenges.length;question();});
