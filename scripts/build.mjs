@@ -5,7 +5,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const output=path.join(root,'dist');
 // Explicit publication boundary: only individually reviewed application assets and
 // cleaned study editions are copied. Raw coursework is never traversed or copied.
-export const files=['index.html','styles.css','lab.mjs','app.mjs','hb-mark.png','csv-import.mjs','library.mjs','library-data.mjs',
+export const files=['index.html','studio.mjs','styles.css','lab.mjs','app.mjs','hb-mark.png','csv-import.mjs','library.mjs','library-data.mjs',
  'media/data-lab-demo.mp4','media/data-lab-demo.jpg','media/data-lab-demo.en.vtt',
  'resources/study-rights.txt','resources/study-pack-readme.txt','resources/sales-study.ipynb','resources/sales-analysis.py','resources/sales-practice.csv','resources/sales-practice.xlsx','resources/sales-study-pack.zip',
  'resources/bicycle-study.ipynb','resources/bicycle-practice.db','resources/bicycle-schema.sql','resources/bicycle-queries.sql','resources/bicycle-csv.zip','resources/bicycle-study-pack.zip','resources/dashboard-measures.dax'];
