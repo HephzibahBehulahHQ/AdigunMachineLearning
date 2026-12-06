@@ -26,4 +26,4 @@ Least squares uses centred/scaled inputs and pivoted elimination for degrees zer
 
 ## Release status
 
-The canonical existing hostname is `adigunmachinelearning.hephzibahbehulah.com`. Product metadata remains unlisted until a working deployment is independently verified. A CNAME or successful local build alone is not evidence that the site is live.
+The canonical existing hostname is `adigunmachinelearning.hephzibahbehulah.com`. The first Data Lab release is live and independently verified at this hostname. Public metadata describes this synthetic-data learning workflow; the historical coursework has not been migrated or cleared for redistribution. A CNAME or successful local build alone is not evidence that a future release is live.
