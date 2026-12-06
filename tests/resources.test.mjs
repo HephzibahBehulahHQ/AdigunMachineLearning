@@ -22,6 +22,6 @@ test('practice data is explicitly invented and previews have checked, finite agg
  const total=salesPractice.reduce((s,r)=>s+r.Sales,0);assert.ok(Number.isFinite(total)&&total>0);
 });
 test('own demo is a local real product capture and HTML keeps the no-upload boundary',async()=>{
- const html=await fs.readFile(new URL('../web/index.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.match(html,/src="\.\/media\/data-lab-demo\.mp4"/);assert.match(html,/poster="\.\/media\/data-lab-demo\.jpg"/);assert.match(html,/id="local-csv" type="file"/);assert.doesNotMatch(html,/<video[^>]*autoplay/);
- for(const file of ['data-lab-demo.mp4','data-lab-demo.jpg','data-lab-demo.en.vtt'])assert.ok((await fs.stat(new URL('../web/media/'+file,import.meta.url))).size>0);
+ const html=await fs.readFile(new URL('../web/index.html',import.meta.url),'utf8');assert.match(html,/connect-src 'none'/);assert.match(html,/src="\.\/media\/data-lab-studio\.mp4"/);assert.match(html,/poster="\.\/media\/data-lab-studio\.jpg"/);assert.match(html,/id="local-csv" type="file"/);assert.doesNotMatch(html,/<video[^>]*autoplay/);
+ for(const file of ['data-lab-studio.mp4','data-lab-studio.jpg','data-lab-studio.en.vtt'])assert.ok((await fs.stat(new URL('../web/media/'+file,import.meta.url))).size>0);
 });

@@ -16,3 +16,7 @@ html[data-theme=light]{color-scheme:light;--bg:#eff5f5;--panel:#fff;--panel2:#e1
 @media(max-width:800px){.studio-toolbar{padding:7px 10px;flex-wrap:wrap}.studio-toolbar strong{font-size:12px}.studio-toolbar>div{width:100%}.studio-toolbar button{flex:1;font-size:12px}.studio-content{padding:0 10px 12px}.studio-content .lab-grid{grid-template-columns:1fr}.studio-content .controls{position:static;max-height:none}.studio-content .section-heading{align-items:flex-start}.studio-content .eyebrow{font-size:10px}.studio-content .steps{font-size:11px}.studio-status{font-size:10px;padding-inline:10px}.studio-mode .topbar{padding-block:7px}.studio-mode .topbar .pages a:not(.studio-launch){display:none}.studio-content .plot-panel svg{max-height:none}.studio-content .controls{border-left:3px solid var(--cyan)}}
 
 .corporate-links{display:flex;flex-wrap:wrap;gap:12px;font-size:13px}
+
+.studio-status{flex-wrap:wrap}.studio-status .corporate-links{font-size:10px;gap:12px}@media(max-width:650px){.studio-status .corporate-links{width:100%;font-size:9px;justify-content:space-between;gap:6px}}
+
+.pages .studio-launch{order:5}
