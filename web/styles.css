@@ -35,3 +35,14 @@ body>footer{flex:none;display:block;width:100%;max-width:none;margin:0;padding:0
 @media(max-height:450px){.landing-lab .hint{display:none}.hero h1{font-size:26px}.hero-links{margin-top:4px}.hero .intro{margin-bottom:5px}.hero .landing-lab{align-self:center}.hero .eyebrow{letter-spacing:1px}}
 html{overflow:hidden;scroll-behavior:auto}body{scroll-behavior:auto}.hero{scroll-margin:0}main{scroll-behavior:auto}
 body:has(.footer-disclosure[open]) .hero .intro,body:has(.footer-disclosure[open]) .hero .eyebrow,body:has(.footer-disclosure[open]) .landing-lab .hint{display:none}body:has(.footer-disclosure[open]) .hero h1{font-size:25px}body:has(.footer-disclosure[open]) .hero{gap:8px}body:has(.footer-disclosure[open]) .landing-lab{padding:9px}
+
+#language{font:12px system-ui;min-height:32px;max-width:60px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px}
+.command-search{flex:none;padding:4px 12px;border-bottom:1px solid var(--line);background:var(--panel);font-size:12px;max-height:30dvh;overflow:auto}
+.command-search summary{cursor:pointer;min-height:28px;display:flex;align-items:center}
+.command-search label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.command-search input{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:7px;min-width:0}
+#command-results{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0}
+#command-results button{padding:7px;font-size:12px}
+@media(max-height:450px){.studio-mode .topbar .pages{display:flex}.studio-mode .topbar .pages>a{display:none}.topbar{flex-wrap:wrap}.command-search summary{min-height:24px}}
+@media(max-width:650px){.topbar .pages{gap:5px}.pages a{font-size:9px}#language{max-width:48px;font-size:11px}}
+@media(max-width:650px) and (min-height:500px) and (max-height:650px){html:lang(de) .hero{gap:7px}html:lang(de) .hero h1{font-size:26px}html:lang(de) .landing-lab h2{font-size:18px}html:lang(de) .landing-lab p{font-size:10px}html:lang(de) .landing-lab output{font-size:10px;min-height:32px}html:lang(de) .landing-lab .hint{font-size:8px}}
