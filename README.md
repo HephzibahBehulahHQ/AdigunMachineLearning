@@ -26,7 +26,7 @@ The reviewed sales study downloads require local Python with pandas/openpyxl and
 
 ## Local CSV privacy and limits
 
-The optional comma-separated UTF-8 importer accepts at most 2 MB, 10,000 rows, 64 columns and bounded fields. Quoted commas, escaped quotes and embedded line breaks are supported. Users choose complete numeric columns or explicit row position; nonfinite/missing selected values are rejected. Only selected numbers enter the model. Unselected text, file names and column choices are discarded after selection; no raw data is uploaded or automatically persisted. Clear/Reset invalidates pending reads and removes previous hidden metrics/residuals. Theme preference is the only localStorage value. Exports save data only when the user explicitly chooses them.
+The optional comma-separated UTF-8 importer accepts at most 2 MB, 10,000 rows, 64 columns and bounded fields. Quoted commas, escaped quotes and embedded line breaks are supported. Users choose complete numeric columns or explicit row position; nonfinite/missing selected values are rejected. Only selected numbers enter the model. Unselected text, file names and column choices are discarded after selection; no raw data is uploaded or automatically persisted. Clear/Reset invalidates pending reads and removes previous hidden metrics/residuals. Theme and interface-language preferences are the only localStorage values. Exports save data only when the user explicitly chooses them.
 
 Large local datasets use bounded chart/table previews; all selected rows contribute to fitting, metrics and numeric export. Identifiers/postcodes are not automatically meaningful predictive features. Original private data may be analysed locally without publishing it as a website resource.
 
@@ -37,3 +37,9 @@ Least squares centres/scales inputs and uses pivoted elimination for degrees zer
 ## Releases
 
 Canonical hostname: `adigunmachinelearning.hephzibahbehulah.com`. GitHub Pages Actions is the sole publisher and uploads only the reviewed `dist` artifact. The existing homepage notifier runs after successful publication. Public metadata describes working features; a CNAME, source merge or local build alone is not evidence that a release is live.
+
+## Common interface languages
+
+English (`en`), German (`de`), Yoruba (`yo`) and Nigerian Pidgin (`pcm`) are available on the landing and native Studio. Navigation, operating labels and meaningful native command search translate and persist through navigation/reload. Authored lessons, reviewed publications, technical notation and user CSV column names retain their original text. Translations have not received independent human review. Models, selected CSV numbers, study resources and genuine existing films are unchanged.
+
+Online account/session/server-trial capability remains **OPEN**: this static product has no configured independent authentication backend. No local fake login or timer is introduced.
