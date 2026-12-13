@@ -1,6 +1,7 @@
+import {initCanvasEditor} from './canvas-editor.mjs';
 import {canOperate,authorityToken,acceptsAuthority,onAuthorityChange} from './account-authority.mjs';
 import {initWorkbenchAssistant} from './workbench-assistant.mjs?v=57ffe236fccc';
-import {initWorkbench} from './workbench-ui.mjs?v=36645a7e40e3';
+import {initWorkbench} from './workbench-ui.mjs?v=b7629d13aba4';
 import {makeDataset,evaluate,csv,challenges} from './lab.mjs';
 import {parseCSV,numericColumns,selectNumeric,splitNumeric} from './csv-import.mjs';
 const $=id=>document.getElementById(id),state={seed:17,points:[],result:null,question:0,answered:new Map(),source:'synthetic',localNumbers:null,localLabels:null};
@@ -82,7 +83,7 @@ workbench=initWorkbench({onResult:renderAdvancedPlot,onInvalidate:message=>{$('p
 $('controls').addEventListener('submit',event=>{event.preventDefault();if(document.activeElement?.closest('#workbench-controls'))workbench.run();else fit();});for(const id of ['scenario','noise','count'])$(id).addEventListener('input',generate);$('split').addEventListener('input',()=>{if(state.source==='local'){state.points=splitNumeric(state.localNumbers,Number($('split').value),state.seed);showDataset();}else generate();});
 $('degree').addEventListener('change',()=>{if(state.result)fit();});$('new-data').addEventListener('click',()=>{state.seed++;if(state.source==='local'){state.points=splitNumeric(state.localNumbers,Number($('split').value),state.seed);showDataset();}else generate();});$('reset').addEventListener('click',()=>{workbench?.clear();HTMLFormElement.prototype.reset.call($('controls'));state.seed=17;generate();});
 $('export-csv').addEventListener('click',()=>{if(workbench?.isActive())workbench.exportPredictions();else download(csv(state.points),'text/csv;charset=utf-8',state.source==='local'?'adigun-local-numeric-data.csv':'adigun-synthetic-data.csv');});
-$('export-svg').addEventListener('click',()=>download(new XMLSerializer().serializeToString($('plot')),'image/svg+xml;charset=utf-8','adigun-data-lab-chart.svg'));
+$('export-svg').addEventListener('click',()=>download(new XMLSerializer().serializeToString($('canvas-view')?.value==='residual'&&!$('residual-section').hidden?$('residual-plot'):$('plot')),'image/svg+xml;charset=utf-8','adigun-data-lab-chart.svg'));
 $('previous-question').addEventListener('click',()=>{state.question=Math.max(0,state.question-1);question();});$('next-question').addEventListener('click',()=>{state.question=(state.question+1)%challenges.length;question();});
 $('local-csv').addEventListener('change',async event=>{
  const authority=authorityToken();if(authority===null)return;const file=event.target.files?.[0];clearPending();if(!file)return;const epoch=localReadEpoch;
@@ -106,6 +107,7 @@ function normalizeRestoredNativeSelections(){for(const id of ['scenario','count'
 normalizeRestoredNativeSelections();window.addEventListener('pageshow',normalizeRestoredNativeSelections);
 generate();question();
 
+initCanvasEditor({getTable:()=>workbench?.getTable()??{headers:['x','y'],rows:state.points.map(p=>[p.x,p.y])},editCell:(row,column,text)=>{if(!canOperate())throw new RangeError('Sign in to edit data.');if(workbench?.getTable())return workbench.editCell(row,column,text);const value=Number(text);if(!text.trim()||!Number.isFinite(value)||Math.abs(value)>1e12)throw new RangeError('Enter a finite number within ±10¹².');const point=state.points[row];if(!point||![0,1].includes(column))throw new RangeError('Choose an existing observation.');point[column===0?'x':'y']=value;state.source='local';state.localLabels={x:'x',y:'y'};state.localNumbers=state.points.map(p=>({x:p.x,y:p.y}));showDataset();}});
 initWorkbenchAssistant({getResult:()=>workbench?.getResult()});
 
 // Presentation is not authority: every native input event reads the same live lease.
