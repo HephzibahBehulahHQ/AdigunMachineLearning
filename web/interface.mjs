@@ -62,7 +62,7 @@ function translate(){
  }
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
  while((node=walker.nextNode())){
-  if(node.parentElement.closest('script,style,pre,code,svg,#command-results,#local-x,#local-y'))continue;
+  if(node.parentElement.closest('script,style,pre,code,svg,#command-results,#local-x,#local-y,#workbench-controls,#workbench-results,#workbench-llm-controls,#workbench-llm-pane'))continue;
   const current=node.textContent,prior=original.get(node);
   const source=prior && supported.some(locale=>current===localized(prior,locale))?prior:current;
   original.set(node,source);

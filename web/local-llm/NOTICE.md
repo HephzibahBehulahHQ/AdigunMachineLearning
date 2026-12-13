@@ -1,0 +1,7 @@
+# On-device language model notices
+
+- **SmolLM2 135M Instruct**, HuggingFaceTB, revision `12fd25f77366fa6b3b4b768ec3050bf629380bac`: Apache License 2.0, as declared in the pinned official model card. The unmodified q8 ONNX weights are downloaded only after the user selects Load. Their SHA256 is `ecc1a19eece6494e2963cf74f78ace35916e8d0b803168ddd41db00979f18e39`; size is 137,147,981 bytes. Model card and license text are in `licenses/`.
+- **Transformers.js 3.8.1**, Hugging Face: Apache License 2.0. The browser distribution and matching WASM assets are independently bundled in this product, with file hashes recorded in the source receipt. No runtime import from another HB product is required.
+- **ONNX Runtime Web 1.22.0-dev.20250409-89f8206ba4**, Microsoft, source revision `89f8206ba4f1c22c39e0297fb55272e8ce8cd7d0`: MIT License. Its MIT license and third-party notices are included in `licenses/`.
+
+Model and runtime downloads are static files. Prompts are processed in the browser's dedicated worker; no inference API, paid token or external prompt upload is part of this implementation. Model weights stay in worker memory until unload/page close; persistent model Cache API storage is disabled. Browser HTTP caching policies remain the browser's own behavior. Loading can consume substantial network data and memory. This small English instruction model can produce inaccurate text; deterministic workbench metrics remain authoritative and are never recalculated by the language model.

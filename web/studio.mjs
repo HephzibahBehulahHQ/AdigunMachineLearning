@@ -19,14 +19,24 @@ for(const pane of studio.querySelectorAll('.table-scroll,figcaption'))pane.tabIn
 const buttons=[...studio.querySelectorAll('[data-studio-jump]')];
 const views={controls:'controls',plot:'plot',results:'results','export-csv':'export'};
 const destinations={controls:controls,plot:plotPanel,results:resultsPane,export:exportPane};
-let view='plot';
-function setView(next){
- if(!Object.hasOwn(destinations,next))return;
- view=next;studio.dataset.view=view;
- plotPanel.hidden=view==='results'||view==='export';
- resultsPane.hidden=view!=='results';exportPane.hidden=view!=='export';
- for(const button of buttons){const active=views[button.dataset.studioJump]===view;button.setAttribute('aria-pressed',String(active));button.setAttribute('aria-controls',destinations[views[button.dataset.studioJump]].id||'plot');}
-}
+// The native chart is always the central operating surface. Actual panels move once.
+const grid=experiment.querySelector('.lab-grid');
+grid.append(resultsPane);experiment.append(exportPane);
+const state={left:innerWidth>1000,right:innerWidth>1200,top:true,bottom:true};
+let exportOpen=false;
+const copy={en:['Settings','Results','Top bar','Bottom bar','Close'],de:['Einstellungen','Ergebnisse','Obere Leiste','Untere Leiste','Schließen'],yo:['Ètò','Àbájáde','Ọ̀pá òkè','Ọ̀pá ìsàlẹ̀','Pa'],pcm:['Settings','Results','Top bar','Bottom bar','Close']};
+const rail=document.createElement('nav');rail.className='studio-panel-handles';rail.setAttribute('aria-label','Studio panels');
+const names=['left','right','top','bottom'];
+function label(index){return(copy[document.documentElement.lang]||copy.en)[index];}
+document.querySelector('.topbar').id='studio-global-top';document.querySelector('.studio-status').id='studio-bottom-status';
+const handles=names.map((name,index)=>{const b=document.createElement('button');b.type='button';b.dataset.studioPanel=name;b.setAttribute('aria-controls',['controls','studio-results-pane','studio-global-top','studio-bottom-status'][index]);b.addEventListener('click',()=>{state[name]=!state[name];if(innerWidth<=1000&&state[name]&&name==='left')state.right=false;if(innerWidth<=1000&&state[name]&&name==='right')state.left=false;sync();});rail.append(b);return b;});
+studio.prepend(rail);
+for(const [name,pane]of [['left',controls],['right',resultsPane],['bottom',exportPane]]){const b=document.createElement('button');b.type='button';b.className='studio-pane-close';b.dataset.closePanel=name;b.addEventListener('click',()=>{if(name==='bottom')exportOpen=false;else state[name]=false;sync();handles[names.indexOf(name)].focus({preventScroll:true});});pane.prepend(b);}
+function sync(){for(const name of names)studio.dataset[name]=String(state[name]);document.body.classList.toggle('studio-top-closed',!state.top);controls.hidden=!state.left;resultsPane.hidden=!state.right;exportPane.hidden=!state.bottom||!exportOpen;plotPanel.hidden=false;handles.forEach((b,i)=>{b.textContent=(state[names[i]]?'− ':'+ ')+label(i);b.setAttribute('aria-expanded',String(state[names[i]]));});for(const b of studio.querySelectorAll('[data-close-panel]')){b.textContent=label(4)+' ×';b.setAttribute('aria-label',label(4)+' '+label(names.indexOf(b.dataset.closePanel)));}}
+function setView(next){if(!Object.hasOwn(destinations,next))return;studio.dataset.view=next;if(next==='controls')state.left=true;if(next==='results')state.right=true;if(next==='export'){state.bottom=true;exportOpen=true;}if(innerWidth<=1000&&next==='controls')state.right=false;if(innerWidth<=1000&&next==='results')state.left=false;sync();for(const b of buttons)b.setAttribute('aria-controls',destinations[views[b.dataset.studioJump]].id||'plot');}
+addEventListener('resize',()=>{if(innerWidth<=1000&&state.left&&state.right)state.right=false;sync();});
+let lastLanguage=document.documentElement.lang;new MutationObserver(()=>{if(lastLanguage!==document.documentElement.lang){lastLanguage=document.documentElement.lang;sync();}}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+studio.addEventListener('keydown',event=>{if(event.key==='Escape'){state.left=false;state.right=false;exportOpen=false;sync();handles[0].focus({preventScroll:true});}});
 function revealWithin(scroller,target){
  const pane=scroller.getBoundingClientRect(),item=target.getBoundingClientRect();
  if(item.top<pane.top||item.bottom>pane.bottom)scroller.scrollTop+=item.top-pane.top-12;
@@ -58,7 +68,7 @@ document.addEventListener('ml-workbench-view',event=>{
 });
 // Native fitting remains native; successful submit reveals its actual chart.
 controls.addEventListener('submit',()=>queueMicrotask(()=>{if(!document.getElementById('results').hidden)focusStudioControl('plot');}));
-setView(view);addEventListener('hashchange',route);route();
+sync();addEventListener('hashchange',route);route();
 
 const links=document.querySelector("footer .corporate-links").cloneNode(true);links.setAttribute("aria-label","Official contact and social links");document.querySelector(".studio-status").append(links);
 
