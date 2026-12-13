@@ -211,15 +211,29 @@ async function verify(body, request, env, origin) {
     },
     session.access_token,
   );
+  // A prior activation may have succeeded before its response reached the user.
+  // Both new and resumed registrations still require the existing fresh-OTP,
+  // same-user and current-product-password session authorization. Never reset
+  // or replace an existing product password to make registration succeed.
+  // Successful explicit recovery uses that same verified provider session too.
+  const authorized = registration || (recovery && accepted)
+    ? await rpc(
+        env,
+        "adigunmachinelearning_verify_product_session",
+        {
+          email_address: challenge.email,
+          password_proof: challenge.passwordProof,
+        },
+        session.access_token,
+      )
+    : accepted;
   const cleared = cookie("", 0);
-  if (!accepted)
+  if (!authorized)
     return reply(
       registration ? 409 : 401,
       { error: "product-account-not-authorized" },
       cleared,
     );
-  if (registration) return reply(200, { step: "registered" }, cleared);
-  if (recovery) return reply(200, { step: "password-reset" }, cleared);
   const serverNow = Date.now();
   const expiresAt = serverNow + sessionAge * 1000;
   const sessionValue = await seal(env, {kind: "session", expiresAt});

@@ -12,7 +12,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 const post=(handler,body)=>handler(new Request(endpoint,{method:'POST',headers:{Origin:PRODUCT_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(body)}));
 test('hardened core, opaque transport and unchanged SQL preserve exact reviewed product-owned source',async()=>{
  for(const [path,expected]of [
- ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','d99ad61da97c5b23fd01f82d1794c9f2579f2cc646f38748af926ae2c4bbd337'],
+ ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','fc0e21a6b55d0bcec69ac661dc7d88637e7f84fd3b88bb7575e8878b7e939b6e'],
  ['supabase/functions/adigunmachinelearning-accounts/edge-transport.mjs','66b276df28e74757d72535c3c156b38a30c6d3c9cc438a7c0a7b68d6dea5f5a5'],
  ['supabase/migrations/20261213000300_adigunmachinelearning_product_accounts.sql','6c863141501c058011fe27245e71e43337a1a0dadc7b18bdf6855bcea7993f2c']])
   assert.equal(hash((await read(path)).replaceAll('adigunmachinelearning','adigunoscilloscope')),expected);
