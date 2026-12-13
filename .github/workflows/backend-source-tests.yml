@@ -50,6 +50,6 @@ jobs:
       - name: Install only into disposable CI PostgreSQL and exercise rollback-role fixture
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/local_fixture_bootstrap.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/REVIEW_PENDING_adigunmachinelearning_product_accounts.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261213000300_adigunmachinelearning_product_accounts.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/adigunmachinelearning_account_isolation.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/assert_fixture_rollback.sql

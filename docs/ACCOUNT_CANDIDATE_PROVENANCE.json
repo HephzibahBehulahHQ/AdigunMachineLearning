@@ -6,7 +6,7 @@
     "migrations/20261207000100_adigunoscilloscope_product_accounts.sql": "6c863141501c058011fe27245e71e43337a1a0dadc7b18bdf6855bcea7993f2c"
   },
   "adaptation": "Independent source copies; namespace/origin/cookie/crypto/RPC/proof names changed to MachineLearning; provider/config pinned fqcb. Existing OTP/product credential proof contract retained, no new password design.",
-  "migrationVersion": "REVIEW_PENDING filename intentionally non-installable by migration runner until history review.",
+  "migrationVersion": "20261213000300 (source filename only; not installed or reserved)",
   "frontendActivation": false,
   "deploymentOrInstallation": false,
   "hardening": {
@@ -33,5 +33,23 @@
     "directLoopbackTest": "Actual Deno Request.url forwarded unchanged; no canonical-URL reconstruction.",
     "providerOperations": false,
     "migrationSchemaSecretFrontendChanges": false
+  },
+  "migrationVersionFinalization": {
+    "base": "283771f856ad90cb9c089b654101b57fb1122eb3",
+    "path": "supabase/migrations/20261213000300_adigunmachinelearning_product_accounts.sql",
+    "sqlSHA256": "775835adc4986bcc9e28b0e45cbc530d2399d32e1ceea42f8eb62db409e9f99f",
+    "sqlBytesChanged": false,
+    "installed": false,
+    "reserved": false,
+    "actualReadOnlyPreflight": {
+      "run": 49104310639,
+      "job": 151049294886,
+      "controller": "dd2bdec41f347de4d3c49b34fb0c055138aa63a3",
+      "ownSchemaRPCFunctionAndBothSecretNamesAbsent": true,
+      "selectedVersionAbsent": true,
+      "historyShapeAndVersionUniqueAndDependencies": true,
+      "readyForMutation": false
+    },
+    "freshGuardedRecheckRequiredBeforeInstallation": true
   }
 }
