@@ -46,3 +46,62 @@ body:has(.footer-disclosure[open]) .hero .intro,body:has(.footer-disclosure[open
 @media(max-height:450px){.studio-mode .topbar .pages{display:flex}.studio-mode .topbar .pages>a{display:none}.topbar{flex-wrap:wrap}.command-search summary{min-height:24px}}
 @media(max-width:650px){.topbar .pages{gap:5px}.pages a{font-size:9px}#language{max-width:48px;font-size:11px}}
 @media(max-width:650px) and (min-height:500px) and (max-height:650px){html:lang(de) .hero{gap:7px}html:lang(de) .hero h1{font-size:26px}html:lang(de) .landing-lab h2{font-size:18px}html:lang(de) .landing-lab p{font-size:10px}html:lang(de) .landing-lab output{font-size:10px;min-height:32px}html:lang(de) .landing-lab .hint{font-size:8px}}
+
+/* Studio panes occupy the viewport; only their own long content scrolls. */
+html.studio-document,body.studio-mode{height:100%;height:100dvh;overflow:clip}
+.studio-mode #studio{min-width:0;min-height:0;overflow:hidden}
+.studio-mode .studio-content{display:flex;min-width:0;min-height:0;overflow:hidden;padding:10px 14px}
+.studio-mode .studio-content .experiment{display:flex;flex-direction:column;flex:1;width:100%;height:100%;min-width:0;min-height:0;max-width:none;padding:0;margin:0}
+.studio-mode .studio-content .lab-grid{flex:1;min-width:0;min-height:0;grid-template-columns:minmax(230px,290px) minmax(0,1fr);align-items:stretch;gap:14px}
+.studio-mode .studio-content .controls{align-self:stretch;min-width:0;min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain;scroll-behavior:auto;scrollbar-gutter:stable;padding:16px}
+.studio-mode #controls>*{flex-shrink:0}
+.studio-mode .controls>.section-heading{display:block;margin:0 0 8px}
+.studio-mode .controls>.section-heading h2{font-size:20px;line-height:1.15;letter-spacing:-.4px}
+.studio-mode .controls>.steps{flex:none;display:block;margin:0 0 12px}
+.studio-mode .controls>.steps li{padding:5px 8px;font-size:11px}
+.studio-mode .controls>.steps li+li{border-left:0;border-top:1px solid var(--line)}
+.studio-mode .visuals{min-width:0;min-height:0;overflow:hidden;gap:0}
+.studio-mode .visuals>.plot-panel{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;margin:0;padding:12px;overflow:hidden}
+.studio-mode .plot-panel>.plot-title{flex:none;flex-wrap:wrap;gap:6px;margin:0 0 5px}
+.studio-mode .plot-panel>.plot-title h3{margin:0;font-size:13px}
+.studio-mode .plot-panel .legend{font-size:10px;gap:8px;flex-wrap:wrap}
+.studio-mode #data-source-badge{font-size:9px;padding:2px 6px}
+.studio-mode .studio-content .plot-panel svg{flex:1;min-height:0;width:100%;height:100%;max-height:none}
+.studio-mode .plot-panel figcaption{flex:none;font-size:10px;line-height:1.4;margin-top:5px;max-height:2.8em;overflow:auto}
+.studio-mode .studio-results-pane{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.studio-mode .studio-results-pane>.panel{margin:0 0 12px}
+.studio-mode .studio-results-pane .table-scroll{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+.studio-mode .visuals>.export-row{flex:1;min-height:0;margin:0;padding:16px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:auto;overscroll-behavior:contain}
+.studio-mode .export-buttons{flex-wrap:wrap}
+.studio-mode #live-status{flex:none;font-size:11px;line-height:1.4;margin:4px 0 0;max-height:2.8em;overflow:auto}
+.studio-mode [data-studio-jump][aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan)}
+@media(max-width:900px){
+ .studio-mode .studio-content{padding:8px 10px}
+ .studio-mode .studio-content .lab-grid{grid-template-columns:minmax(0,1fr)}
+ .studio-mode #studio:not([data-view="controls"]) #controls{display:none}
+ .studio-mode #studio[data-view="controls"] .visuals{display:none}
+ .studio-mode .studio-toolbar{gap:6px;padding:6px 10px}
+ .studio-mode .studio-toolbar>a.button{min-height:32px;padding:5px 9px;font-size:12px}
+ .studio-mode .studio-toolbar>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;min-width:0;overflow:visible}
+ .studio-mode .studio-toolbar button{min-width:0;min-height:36px;font-size:11px;padding:5px;line-height:1.2;overflow-wrap:anywhere}
+}
+@media(max-height:450px){
+ .studio-mode .studio-content{padding:4px 8px}
+ .studio-mode .studio-toolbar{flex-wrap:nowrap;padding:3px 8px}
+ .studio-mode .studio-toolbar>div{width:auto;flex:1}
+ .studio-mode .studio-toolbar button,.studio-mode .studio-toolbar>a.button{min-height:28px;font-size:10px;padding:4px 6px}
+ .studio-mode .command-search{padding:0 8px}
+ .studio-mode .command-search summary{min-height:24px}
+ .studio-mode .visuals>.plot-panel{padding:6px}
+ .studio-mode .plot-panel>.plot-title h3,.studio-mode .plot-panel .legend{font-size:9px}
+ .studio-mode .plot-panel figcaption{font-size:9px;max-height:1.4em}
+ .studio-mode #live-status{font-size:9px;min-height:0;max-height:1.4em;margin-top:2px}
+}
+
+@media(min-width:520px) and (max-height:450px){
+ .studio-mode .topbar{flex-wrap:nowrap;padding:3px 8px;gap:6px}
+ .studio-mode .topbar>.brands{order:0;width:auto;flex:1;min-width:0;flex-wrap:nowrap;font-size:9px;gap:6px}
+ .studio-mode .topbar .pages{margin-left:0;flex:none;gap:6px}
+ .studio-mode .topbar .pages button{height:30px;min-height:30px;padding:2px;line-height:1;font-size:16px}
+ .studio-mode .topbar #language{height:30px;min-height:30px;line-height:1}
+}
