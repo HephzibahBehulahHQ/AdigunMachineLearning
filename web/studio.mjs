@@ -45,7 +45,7 @@ function revealWithin(scroller,target){
 export function focusStudioControl(id){
  const target=document.getElementById(id);if(!target||!studio.contains(target))return false;
  let next=controls.contains(target)?'controls':resultsPane.contains(target)?'results':exportPane.contains(target)?'export':'plot';
- if(id==='results')next='results';setView(next);
+ if(id==='results')next='results';if(id==='plot')document.dispatchEvent(new CustomEvent('ml-canvas-view',{detail:{view:'plot'}}));setView(next);
  if(id==='local-csv')target.closest('details').open=true;
  const focus=id==='plot'?plotPanel:id==='results'&&target.hidden?resultsPane:target;
  const pane=next==='controls'?controls:next==='results'?resultsPane:next==='export'?exportPane:null;
