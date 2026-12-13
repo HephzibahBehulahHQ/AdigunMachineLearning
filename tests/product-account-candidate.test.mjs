@@ -10,10 +10,10 @@ const endpoint=base+'/functions/v1/adigunmachinelearning-accounts';
 const read=path=>fs.readFile(new URL('../'+path,import.meta.url),'utf8');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const post=(handler,body)=>handler(new Request(endpoint,{method:'POST',headers:{Origin:PRODUCT_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(body)}));
-test('canonical core, opaque transport and SQL preserve reviewed contract apart from product namespace',async()=>{
+test('hardened core, opaque transport and unchanged SQL preserve exact reviewed product-owned source',async()=>{
  for(const [path,expected]of [
- ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','c745232a47b0750fe118c372b1a4bf676d549a76cf8dd53204042b3e801f8bf8'],
- ['supabase/functions/adigunmachinelearning-accounts/edge-transport.mjs','2c164b5042b0860a0ccbb661858783ddd78d84ebb967db055e9c6ae0210dd230'],
+ ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','d99ad61da97c5b23fd01f82d1794c9f2579f2cc646f38748af926ae2c4bbd337'],
+ ['supabase/functions/adigunmachinelearning-accounts/edge-transport.mjs','784f52663722e40975b7bca2ec50ce1f3544d065b64963c8ed6647dc4c1d5d37'],
  ['supabase/migrations/REVIEW_PENDING_adigunmachinelearning_product_accounts.sql','6c863141501c058011fe27245e71e43337a1a0dadc7b18bdf6855bcea7993f2c']])
   assert.equal(hash((await read(path)).replaceAll('adigunmachinelearning','adigunoscilloscope')),expected);
 });
@@ -55,4 +55,8 @@ test('server entrypoint reads only independent ML secrets and fixed function con
  assert.match(entry,/ADIGUNMACHINELEARNING_ACCOUNT_SECRET/);assert.match(entry,/ADIGUNMACHINELEARNING_ACCOUNT_RPC_PROOF/);assert.match(entry,/SUPABASE_ANON_KEY/);assert.doesNotMatch(entry,/SERVICE_ROLE|ADIGUNOSCILLOSCOPE|vncko/);
  assert.match(config,/project_id = "fqcbfnktdvqojyezxeis"/);assert.match(config,/functions\.adigunmachinelearning-accounts/);assert.match(config,/verify_jwt = false/);
  assert.doesNotMatch(await read('web/index.html'),/supabase|functions\/v1|account-core|edge-transport/);
+});
+
+test("historical canonical backend bytes remain recorded independently of hardening",async()=>{
+ for(const [name,expected]of [["account-core.mjs","c745232a47b0750fe118c372b1a4bf676d549a76cf8dd53204042b3e801f8bf8"],["edge-transport.mjs","2c164b5042b0860a0ccbb661858783ddd78d84ebb967db055e9c6ae0210dd230"]])assert.equal(hash((await read("tests/product-account-original-"+name+".txt")).replaceAll("adigunmachinelearning","adigunoscilloscope")),expected);
 });

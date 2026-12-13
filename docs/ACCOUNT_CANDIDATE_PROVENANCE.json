@@ -8,5 +8,17 @@
   "adaptation": "Independent source copies; namespace/origin/cookie/crypto/RPC/proof names changed to MachineLearning; provider/config pinned fqcb. Existing OTP/product credential proof contract retained, no new password design.",
   "migrationVersion": "REVIEW_PENDING filename intentionally non-installable by migration runner until history review.",
   "frontendActivation": false,
-  "deploymentOrInstallation": false
+  "deploymentOrInstallation": false,
+  "hardening": {
+    "base": "34c75028cb7bf416078e150735841a604c0deb5f",
+    "reviewedPattern": "DrawSheet4a91f8cecfb321762b748fb43b6d2143db58c085; exact own Origin/provider/MIME/production namespace and redirect:error",
+    "drawSQLFixtureSHA256": "ffb8af54bf8fd8871f6e7705e5d0bd681968deaabc90df3519ce4a07b9297332",
+    "actualProviderSQLExecuted": false,
+    "hostedURLNormalizationVerified": false,
+    "historicalCanonicalPreserved": "tests/product-account-original-*.txt pinned separately; no runtime import",
+    "currentNormalizedSHA256": {
+      "account-core.mjs": "d99ad61da97c5b23fd01f82d1794c9f2579f2cc646f38748af926ae2c4bbd337",
+      "edge-transport.mjs": "784f52663722e40975b7bca2ec50ce1f3544d065b64963c8ed6647dc4c1d5d37"
+    }
+  }
 }

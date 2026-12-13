@@ -1,3 +1,5 @@
+const providerOrigin = 'https://fqcbfnktdvqojyezxeis.supabase.co';
+const productOrigin = 'https://adigunmachinelearning.hephzibahbehulah.com';
 const cookieName = "__Host-adigunmachinelearning-account";
 const guestCookieName = "__Host-adigunmachinelearning-trial";
 const sessionCookieName = "__Host-adigunmachinelearning-session";
@@ -13,7 +15,7 @@ export default {
     if (url.pathname !== "/api/account")
       return reply(404, { error: "not-found" });
     const origin = request.headers.get("Origin");
-    if (origin !== url.origin) return reply(403, { error: "origin-required" });
+    if (origin !== productOrigin || url.origin !== productOrigin) return reply(403, { error: "origin-required" });
     if (request.method !== "POST")
       return reply(405, { error: "method-not-allowed" });
     return handleRequest(request, env, origin);
@@ -22,7 +24,7 @@ export default {
 
 async function handleRequest(request, env, origin) {
   if (
-    !env.SUPABASE_URL ||
+    env.SUPABASE_URL !== providerOrigin ||
     !env.SUPABASE_PUBLISHABLE_KEY ||
     !env.ACCOUNT_SECRET ||
     !env.ACCOUNT_RPC_PROOF ||
@@ -32,7 +34,7 @@ async function handleRequest(request, env, origin) {
   }
   try {
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    if (!request.headers.get("Content-Type")?.startsWith("application/json"))
+    if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json")
       return reply(415, { error: "json-required" });
     const body = await request.json().catch(() => null);
     const bucket = body?.step === "guest" ? "guest:" : "ip:";
@@ -238,13 +240,14 @@ function provider(env, path, data, token, schema) {
     method: "POST",
     headers,
     body: JSON.stringify(data),
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
 }
 
 async function rpc(env, name, data, token) {
   const prefix = env.PRODUCT_ACCOUNT_PREFIX ?? "adigunmachinelearning";
-  if (!["adigunmachinelearning", "adigunmachinelearning_preview"].includes(prefix))
+  if (prefix !== "adigunmachinelearning")
     throw new Error("Invalid account namespace");
   const response = await provider(
     env,
