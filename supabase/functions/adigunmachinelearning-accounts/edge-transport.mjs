@@ -36,7 +36,9 @@ export function createEdgeAccountHandler({core, env}) {
   return async request => {
     if (request.headers.get('Origin') !== PRODUCT_ORIGIN) return reply(403,{error:'origin-required'});
     const url = new URL(request.url);
-    if (url.origin !== PROVIDER_ORIGIN || ![('/'+SLUG),('/functions/v1/'+SLUG)].includes(url.pathname.replace(/\/$/,'')) || url.search)
+    // The gateway's received URL is routing context, not the outbound provider
+    // identity. Product Origin, owned route and fixed core/provider checks remain.
+    if (![('/'+SLUG),('/functions/v1/'+SLUG)].includes(url.pathname.replace(/\/$/,'')) || url.search)
       return reply(404,{error:'not-found'},true);
     if (request.method === 'OPTIONS') {
       if (request.headers.get('Access-Control-Request-Method') !== 'POST') return reply(405,{error:'method-not-allowed'},true);
