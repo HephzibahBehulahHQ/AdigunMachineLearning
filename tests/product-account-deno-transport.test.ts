@@ -28,3 +28,52 @@ Deno.test('actual Deno HTTP preserves exact CORS, opaque lease updates and no br
   const denied=await post({step:'guest'},'https://adigundrawsheet.hephzibahbehulah.com');check(denied.response.status===403,'Other product Origin denied');check(!denied.response.headers.has('Access-Control-Allow-Origin'),'No CORS grant to other product');
  }finally{controller.abort();await server.finished.catch(()=>{});}
 });
+
+Deno.test('actual Deno registration HTTP returns both challenge-clear and sealed-session updates after fresh authorization',async()=>{
+ const originalFetch=globalThis.fetch;const upstream:string[]=[];
+ const provider='https://fqcbfnktdvqojyezxeis.supabase.co';
+ const env={SUPABASE_URL:provider,SUPABASE_PUBLISHABLE_KEY:'explicit-fixture-public',ACCOUNT_SECRET:'a'.repeat(72),ACCOUNT_RPC_PROOF:'b'.repeat(72),ACCOUNT_LIMITER:{limit:async()=>({success:true})}};
+ globalThis.fetch=async(input,init)=>{
+  const url=new URL(input instanceof Request?input.url:String(input));
+  check(url.origin===provider&&init?.method==='POST','Only explicit synthetic fixed-provider POSTs may enter this interceptor');
+  const body=JSON.parse(String(init?.body));upstream.push(url.pathname);
+  if(url.pathname==='/auth/v1/otp'){
+   check(body.email==='synthetic@example.invalid'&&body.create_user===true,'Ordinary registration OTP request');
+   check(url.searchParams.get('redirect_to')===PRODUCT_ORIGIN,'Exact product redirect');return Response.json({});
+  }
+  if(url.pathname==='/auth/v1/verify'){
+   check(body.email==='synthetic@example.invalid'&&body.token==='12345678'&&body.type==='email','Ordinary eight-digit email-code verification');
+   return Response.json({access_token:'synthetic-provider-access',refresh_token:'synthetic-refresh',user:{id:'synthetic-user',email:'synthetic@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}});
+  }
+  check(['/rest/v1/rpc/adigunmachinelearning_activate_product_account','/rest/v1/rpc/adigunmachinelearning_verify_product_session'].includes(url.pathname),'Only the two expected fixed own registration RPCs');
+  check(new Headers(init?.headers).get('Authorization')==='Bearer synthetic-provider-access','Same fresh authenticated provider access required');
+  check(body.email_address==='synthetic@example.invalid'&&body.worker_proof==='b'.repeat(72)&&/^[a-f0-9]{64}$/.test(body.password_proof),'Fixed own worker proof and password proof binding');return Response.json(true);
+ };
+ const controller=new AbortController();let server:ReturnType<typeof Deno.serve>|undefined;
+ try{
+  server=Deno.serve({hostname:'127.0.0.1',port:0,onListen:()=>{},signal:controller.signal},createEdgeAccountHandler({core,env}));
+  const endpoint='http://127.0.0.1:'+(server.addr as Deno.NetAddr).port+'/functions/v1/adigunmachinelearning-accounts';
+  // The actual loopback Request is untouched. Only public upstream provider
+  // responses are synthetic; test HTTP always uses originalFetch directly.
+  const post=async(body:unknown,origin=PRODUCT_ORIGIN)=>{
+   const response=await originalFetch(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});
+   check(!response.headers.has('Set-Cookie'),'Never transport browser cookies');return {response,data:await response.json()};
+  };
+  const begin=await post({step:'begin',mode:'register',email:'synthetic@example.invalid',password:'Only synthetic product password'});
+  check(begin.response.status===200&&begin.data.step==='verify','Registration must return verify challenge');
+  check(begin.response.headers.get('Access-Control-Allow-Origin')===PRODUCT_ORIGIN,'Exact product CORS');
+  check(/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/.test(begin.data.ticketUpdates.challenge),'Real opaque AES challenge');
+  const verified=await post({step:'verify',code:'12345678',tickets:{challenge:begin.data.ticketUpdates.challenge}});
+  check(verified.response.status===200&&verified.data.step==='signed-in','Register and fresh session authorization must sign in');
+  check(verified.data.ticketUpdates.challenge===null,'First Set-Cookie is correctly extracted as challenge removal');
+  check(/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/.test(verified.data.ticketUpdates.session),'Second Set-Cookie becomes real sealed product session');
+  check(Object.keys(verified.data.ticketUpdates).length===2,'Exactly the two own ticket updates');
+  check(verified.data.expiresAt-verified.data.serverNow===28800000,'Existing eight-hour session duration');
+  const replay=await post({step:'guest',allowStart:false,tickets:{session:verified.data.ticketUpdates.session}});
+  check(replay.data.step==='signed-in'&&replay.data.expiresAt===verified.data.expiresAt,'Own opaque session replay preserves expiry');
+  check(upstream.length===4,'Exactly OTP, verify, activation and session authorization; no second email');
+  const denied=await post({step:'guest'},'https://adigundrawsheet.hephzibahbehulah.com');
+  check(denied.response.status===403&&!denied.response.headers.has('Access-Control-Allow-Origin'),'Other product Origin denied');
+  for(const secret of ['synthetic-provider-access','synthetic-refresh','a'.repeat(72),'b'.repeat(72)])check(!JSON.stringify(verified.data).includes(secret),'No provider/server credential in product response');
+ }finally{controller.abort();await server?.finished.catch(()=>{});globalThis.fetch=originalFetch;}
+});
