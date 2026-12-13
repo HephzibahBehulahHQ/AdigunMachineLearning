@@ -1,5 +1,6 @@
 // New static-product transport prototype. Not deployed or wired to a public page.
 export const PRODUCT_ORIGIN = 'https://adigunmachinelearning.hephzibahbehulah.com';
+export const PROVIDER_ORIGIN = 'https://fqcbfnktdvqojyezxeis.supabase.co';
 const SLUG = 'adigunmachinelearning-accounts';
 const COOKIE_PREFIX = '__Host-adigunmachinelearning-';
 const TICKETS = Object.freeze({challenge:'account', trial:'trial', session:'session'});
@@ -35,7 +36,7 @@ export function createEdgeAccountHandler({core, env}) {
   return async request => {
     if (request.headers.get('Origin') !== PRODUCT_ORIGIN) return reply(403,{error:'origin-required'});
     const url = new URL(request.url);
-    if (![('/'+SLUG),('/functions/v1/'+SLUG)].includes(url.pathname.replace(/\/$/,'')) || url.search)
+    if (url.origin !== PROVIDER_ORIGIN || ![('/'+SLUG),('/functions/v1/'+SLUG)].includes(url.pathname.replace(/\/$/,'')) || url.search)
       return reply(404,{error:'not-found'},true);
     if (request.method === 'OPTIONS') {
       if (request.headers.get('Access-Control-Request-Method') !== 'POST') return reply(405,{error:'method-not-allowed'},true);
@@ -44,7 +45,7 @@ export function createEdgeAccountHandler({core, env}) {
       return reply(204,null,true);
     }
     if (request.method !== 'POST') return reply(405,{error:'method-not-allowed'},true);
-    if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) return reply(415,{error:'json-required'},true);
+    if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return reply(415,{error:'json-required'},true);
     let body;
     try { body = await readJSON(request); } catch { return reply(400,{error:'invalid-request'},true); }
     const tickets = body.tickets ?? {};

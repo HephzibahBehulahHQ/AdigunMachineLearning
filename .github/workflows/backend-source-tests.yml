@@ -23,3 +23,33 @@ jobs:
         run: deno check supabase/functions/adigunmachinelearning-accounts/index.ts
       - name: Exercise actual Deno transport on loopback only
         run: deno test --allow-net=127.0.0.1 tests/product-account-deno-transport.test.ts
+
+  postgres-isolation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: account_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d account_fixture"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: local-fixture-only
+      PGDATABASE: account_fixture
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install only into disposable CI PostgreSQL and exercise rollback-role fixture
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/local_fixture_bootstrap.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/REVIEW_PENDING_adigunmachinelearning_product_accounts.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/adigunmachinelearning_account_isolation.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/assert_fixture_rollback.sql
