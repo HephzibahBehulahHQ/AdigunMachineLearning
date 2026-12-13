@@ -8,14 +8,19 @@ Deno.test('actual Deno HTTP preserves exact CORS, opaque lease updates and no br
  const env={SUPABASE_URL:'https://fqcbfnktdvqojyezxeis.supabase.co',SUPABASE_PUBLISHABLE_KEY:'explicit-fixture-public',ACCOUNT_SECRET:'a'.repeat(72),ACCOUNT_RPC_PROOF:'b'.repeat(72),ACCOUNT_LIMITER:{limit:async()=>({success:true})},GUEST_TRIALS:{
   async claim(key:string){if(!leases.has(key))leases.set(key,{startedAt:now,expiresAt:now+240000});return {...leases.get(key),serverNow:now};},
   async read(key:string){return leases.has(key)?{...leases.get(key),serverNow:now}:null;}}};
- // TEST ONLY: loopback URL is reconstructed explicitly as public fqcb. This does not prove hosted gateway normalization.
+ // Actual loopback Request is passed unchanged to the handler; no canonical URL rewrite.
  const handler=createEdgeAccountHandler({core,env});
- const localAdapter=(request:Request)=>handler(new Request('https://fqcbfnktdvqojyezxeis.supabase.co'+new URL(request.url).pathname,request));
- const controller=new AbortController();const server=Deno.serve({hostname:'127.0.0.1',port:0,onListen:()=>{},signal:controller.signal},localAdapter);
+ const controller=new AbortController();const server=Deno.serve({hostname:'127.0.0.1',port:0,onListen:()=>{},signal:controller.signal},handler);
  const endpoint='http://127.0.0.1:'+(server.addr as Deno.NetAddr).port+'/functions/v1/adigunmachinelearning-accounts';
  try{
   const preflight=await fetch(endpoint,{method:'OPTIONS',headers:{Origin:PRODUCT_ORIGIN,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'}});
   check(preflight.status===204,'Exact product preflight must pass');check(preflight.headers.get('Access-Control-Allow-Origin')===PRODUCT_ORIGIN,'Exact CORS origin');check(!preflight.headers.has('Access-Control-Allow-Credentials'),'No third-party cookie credential mode');await preflight.body?.cancel();
+  // Pass actual loopback Request.url through unchanged; route/origin/query checks
+  // must not rely on rewriting the incoming URL to the public provider hostname.
+  for(const path of ['/functions/v1/adigunoscilloscope-accounts','/functions/v1/adigunmachinelearning-accounts?unexpected=1']){
+   const denied=await fetch('http://127.0.0.1:'+(server.addr as Deno.NetAddr).port+path,{method:'POST',headers:{Origin:PRODUCT_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify({step:'guest',allowStart:false})});
+   check(denied.status===404,'Foreign path and query remain rejected');await denied.body?.cancel();
+  }
   const post=async(body:unknown,origin=PRODUCT_ORIGIN)=>{const response=await fetch(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)});return {response,data:await response.json()};};
   const first=await post({step:'guest',allowStart:true,installationId:'ffb7a09c-afbe-4c09-9bad-40dc2159e8ee'});
   check(first.response.status===200,'Deno getSetCookie/core adaptation must succeed, not503');check(!first.response.headers.has('Set-Cookie'),'No browser Set-Cookie');check(first.data.expiresAt-first.data.startedAt===240000,'Exact immutable deadline');check(typeof first.data.ticketUpdates?.trial==='string','Actual encrypted trial ticket returned');

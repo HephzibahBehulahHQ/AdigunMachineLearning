@@ -14,17 +14,32 @@ test('core denies alternate provider, internal origin, JSON suffix and preview n
   assert.equal((await core.fetch(request('https://another.example/api/account',begin,'https://another.example'),env())).status,403);
   assert.equal((await core.fetch(request(PRODUCT_ORIGIN+'/api/account',begin,'https://another.example'),env())).status,403);
   assert.equal((await core.fetch(request(PRODUCT_ORIGIN+'/api/account',begin,PRODUCT_ORIGIN,'application/jsonx'),env())).status,415);
-  for(const prefix of ['adigunmachinelearning_preview','adiguncyberspace',''])assert.equal((await core.fetch(request(PRODUCT_ORIGIN+'/api/account',begin),{...env(),PRODUCT_ACCOUNT_PREFIX:prefix})).status,503);
+  for(const prefix of ['adigunmachinelearning_preview','adigunoscilloscope',''])assert.equal((await core.fetch(request(PRODUCT_ORIGIN+'/api/account',begin),{...env(),PRODUCT_ACCOUNT_PREFIX:prefix})).status,503);
   assert.equal(calls,0);
  }finally{f.mock.restore()}
 });
-test('Edge denies alternate host and MIME before core; exact JSON charset still accepted',async()=>{
- let calls=0;const handler=createEdgeAccountHandler({env:env(),core:{fetch:async()=>{calls++;return Response.json({step:'signed-out'})}}});
+test('Edge accepts gateway routing origins but keeps exact product Origin, owned route, query and MIME boundaries',async()=>{
+ let calls=0;const handler=createEdgeAccountHandler({env:env(),core:{fetch:async internal=>{calls++;assert.equal(internal.url,PRODUCT_ORIGIN+'/api/account');assert.equal(internal.headers.get('Origin'),PRODUCT_ORIGIN);return Response.json({step:'signed-out'})}}});
  const path='/functions/v1/adigunmachinelearning-accounts';
- assert.equal((await handler(request('https://another.example'+path,begin))).status,404);
+ // Synthetic routing contexts only; no observed hosted internal hostname is assumed.
+ const routingOrigins=[PROVIDER_ORIGIN,'http://127.0.0.1:8787','https://gateway-routing.example'];
+ for(const origin of routingOrigins){
+  assert.equal((await handler(request(origin+path,begin,'https://another-product.example'))).status,403);
+  assert.equal((await handler(request(origin+'/functions/v1/adigunoscilloscope-accounts',begin))).status,404);
+  assert.equal((await handler(request(origin+path+'?redirect=forbidden',begin))).status,404);
+ }
  assert.equal((await handler(request(PROVIDER_ORIGIN+path,begin,PRODUCT_ORIGIN,'application/jsonx'))).status,415);
  assert.equal(calls,0);
- assert.equal((await handler(request(PROVIDER_ORIGIN+path,begin,PRODUCT_ORIGIN,'Application/JSON; charset=utf-8'))).status,200);assert.equal(calls,1);
+ for(const origin of routingOrigins)assert.equal((await handler(request(origin+path,begin,PRODUCT_ORIGIN,'Application/JSON; charset=utf-8'))).status,200);
+ assert.equal(calls,3);
+});
+test('gateway routing context cannot override fixed outbound provider or cause privileged fetch',async()=>{
+ let calls=0;const f=mock.method(globalThis,'fetch',async()=>{calls++;throw Error('must not fetch')});
+ try{
+  const handler=createEdgeAccountHandler({core,env:{...env(),SUPABASE_URL:'https://another.supabase.co'}});
+  const response=await handler(request('http://127.0.0.1:8787/functions/v1/adigunmachinelearning-accounts',begin));
+  assert.equal(response.status,503);assert.equal(calls,0);
+ }finally{f.mock.restore()}
 });
 test('actual local fetch rejects privileged redirect and never reaches destination',async()=>{
  let targetHits=0,sourceHits=0;const realFetch=globalThis.fetch;
