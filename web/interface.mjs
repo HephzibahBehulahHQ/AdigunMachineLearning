@@ -81,7 +81,7 @@ function render(){
   const caption=language==='de'?german:language==='yo'?extra[0]:language==='pcm'?extra[1]:english;
   if(term && ![german,english,...extra].some(x=>x.toLocaleLowerCase().includes(term)))continue;
   const button=document.createElement('button');button.type='button';button.textContent=caption;
-  button.addEventListener('click',()=>{const target=document.getElementById(id);if(id==='local-csv')target.closest('details').open=true;document.querySelector('.command-search').open=false;target.scrollIntoView({block:'center'});if(!target.matches('input,select,button'))target.tabIndex=-1;target.focus({preventScroll:true});});results.append(button);
+  button.addEventListener('click',()=>{document.querySelector('.command-search').open=false;document.dispatchEvent(new CustomEvent('ml-studio-focus',{detail:{id}}));});results.append(button);
  }
  if(!results.children.length)results.textContent=language==='de'?'Keine passenden Bedienelemente.':localized('No matching controls.',language);
 }
