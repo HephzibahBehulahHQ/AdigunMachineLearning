@@ -1,0 +1,2 @@
+// Root-approved evidence references only; no identity, credentials or provider proof values.
+export const ACCOUNT_RELEASE_ATTESTATION=Object.freeze({status:'ROOT_APPROVED',sourceCommit:'f8420695a30318df7883ec2db8b2b745560bfdd0',backendReceipt:'Control PR57 / function ACTIVE v4 / source f842 / code-only update',guestAcceptance:'Root verified exact240000ms nonrenewal; B301 guest body unchanged; own schema seven RPCs and history20261213000300 accepted',memberAcceptance:'Owner explicitly confirmed successful sign-in in this project chat; no credentials recorded'});

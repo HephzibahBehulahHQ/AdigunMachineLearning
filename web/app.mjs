@@ -1,5 +1,6 @@
-import {initWorkbenchAssistant} from './workbench-assistant.mjs';
-import {initWorkbench} from './workbench-ui.mjs';
+import {canOperate,authorityToken,acceptsAuthority,onAuthorityChange} from './account-authority.mjs';
+import {initWorkbenchAssistant} from './workbench-assistant.mjs?v=57ffe236fccc';
+import {initWorkbench} from './workbench-ui.mjs?v=36645a7e40e3';
 import {makeDataset,evaluate,csv,challenges} from './lab.mjs';
 import {parseCSV,numericColumns,selectNumeric,splitNumeric} from './csv-import.mjs';
 const $=id=>document.getElementById(id),state={seed:17,points:[],result:null,question:0,answered:new Map(),source:'synthetic',localNumbers:null,localLabels:null};
@@ -32,9 +33,8 @@ function generate(){
  state.source='synthetic';state.localNumbers=null;state.localLabels=null;clearPending();$('local-import-status').textContent='';state.points=makeDataset({seed:state.seed,count:Number($('count').value),noise:Number($('noise').value),scenario:$('scenario').value,trainPercent:Number($('split').value)});showDataset();
 }
 
-function fit(){
- nativeIntent();try{
-  state.result=evaluate(state.points,Number($('degree').value));const r=state.result;
+function renderNativeFit(){
+ const r=state.result;if(!r)return;nativeIntent();
   $('results').hidden=false;$('residual-section').hidden=false;$('empty-results').hidden=true;$('fit-key').hidden=false;$('plot-state').textContent='/ fitted on training only';
   for(const [id,value]of Object.entries({'test-rmse':r.test.rmse,'test-mae':r.test.mae,'train-rmse':r.train.rmse,'train-mae':r.train.mae,'test-rmse-table':r.test.rmse,'test-mae-table':r.test.mae,'baseline-rmse':r.baselineTest.rmse,'baseline-mae':r.baselineTest.mae}))$(id).textContent=number(value);
   $('test-r2').textContent=r.test.r2===null?'Undefined':number(r.test.r2);$('r2-note').textContent=r.test.r2===null?'Constant test target':'1 − SSE / SST';$('train-count').textContent=r.train.count;$('test-count').textContent=r.test.count;$('baseline-count').textContent=r.test.count;
@@ -43,9 +43,13 @@ function fit(){
   insight+=state.source==='local'?'Selected numeric values stayed in this tab. Choose meaningful features, inspect the residuals and validate on representative data. A single split does not establish real-world performance.':$('scenario').value==='curved'&&r.model.degree===1?'A straight line cannot represent this curved generator. Try the quadratic model and inspect the residual pattern.':$('scenario').value==='outlier'?'One deliberately shifted observation tests sensitivity to an outlier. Compare both models and generate another split.':'Try more noise, a different sample size or a new sample. A single split is evidence, not a guarantee.';
   $('insight').textContent=insight;$('plot-caption').textContent=`Fitted using ${r.train.count} training observations. ${r.test.count} test labels were kept out of the fit.`+(state.points.length>400?' A bounded point sample is drawn; all selected rows contribute to metrics.':'');
   $('step-fit').classList.add('active');$('step-test').classList.add('active');renderPlot('plot',state.points,{model:r.model});renderPlot('residual-plot',r.residuals,{residual:true});$('live-status').textContent=`Model fitted. Test RMSE ${number(r.test.rmse)}; training RMSE ${number(r.train.rmse)}.`;
- }catch(error){$('live-status').textContent=error instanceof RangeError?error.message:'This experiment could not be calculated. Reset and try again.';}
 }
-function download(contents,type,filename){const url=URL.createObjectURL(new Blob([contents],{type})),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('live-status').textContent='Export prepared: '+filename;}
+function fit(){
+ if(!canOperate())return;
+ try{state.result=evaluate(state.points,Number($('degree').value));renderNativeFit();}
+ catch(error){$('live-status').textContent=error instanceof RangeError?error.message:'This experiment could not be calculated. Reset and try again.';}
+}
+function download(contents,type,filename){if(!canOperate())return;const url=URL.createObjectURL(new Blob([contents],{type})),link=document.createElement('a');link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('live-status').textContent='Export prepared: '+filename;}
 function question(){
  const item=challenges[state.question];$('question-position').textContent=`QUESTION ${state.question+1} / ${challenges.length}`;$('question').textContent=item.question;
  // Rotate choice positions so the correct answer is not always first.
@@ -55,7 +59,7 @@ function question(){
 }
 
 function nativeIntent(){
- advancedResult=null;workbench?.deactivate();$('export-svg').disabled=false;const local=state.source==='local';$('data-source-badge').textContent=local?'LOCAL CSV · NO UPLOAD':'SIMULATED DATA';$('export-csv').textContent=local?'↓ Selected numeric CSV':'↓ Synthetic CSV';$('export-description').textContent=local?'Export only the selected local numbers, their partition and the chart. No unselected columns are retained.':'Export only the generated observations, their partition and the chart you see.';const origin=$('data-origin-note');if(origin)origin.textContent=local?'These are your selected local numbers. Calculations stay in this tab; use Clear local data to discard them.':'All labels and measurements are invented. These examples demonstrate methods, not a real machine’s performance.';
+ advancedResult=null;workbench?.deactivate();$('export-svg').disabled=!canOperate();$('export-csv').disabled=!canOperate();const local=state.source==='local';$('data-source-badge').textContent=local?'LOCAL CSV · NO UPLOAD':'SIMULATED DATA';$('export-csv').textContent=local?'↓ Selected numeric CSV':'↓ Synthetic CSV';$('export-description').textContent=local?'Export only the selected local numbers, their partition and the chart. No unselected columns are retained.':'Export only the generated observations, their partition and the chart you see.';const origin=$('data-origin-note');if(origin)origin.textContent=local?'These are your selected local numbers. Calculations stay in this tab; use Clear local data to discard them.':'All labels and measurements are invented. These examples demonstrate methods, not a real machine’s performance.';
  const legend=document.querySelector('.plot-panel .legend');for(const span of [...legend.children].slice(0,2))span.hidden=false;$('workbench-colour-note')?.remove();
  const key=document.createElement('i');key.className='line-key';$('fit-key').replaceChildren(key,document.createTextNode('Model'));$('data-rows').closest('details').hidden=false;
 }
@@ -71,9 +75,9 @@ function renderAdvancedPlot(result){
  if(unsupervised){const note=document.createElement('span');note.id='workbench-colour-note';note.textContent=r.task==='clustering'?'Cluster colours · grey = noise':'PCA scores · all selected rows';legend.append(note);}
  $('results').hidden=true;$('empty-results').hidden=true;$('data-rows').closest('details').hidden=true;$('residual-section').hidden=r.task!=='regression';
  if(r.task==='regression')renderPlot('residual-plot',rows.map(p=>({...p,residual:p.y-p.prediction})),{residual:true,labels:{title:'Actual held-out and training residuals',x:r.features[0],y:'Residual = observed − predicted'}});
- const stale=!workbench?.getResult();$('plot-state').textContent=stale?'/ previous run · settings changed':'/ '+r.modelLabel;$('plot-caption').textContent=(stale?'Previous configuration; run again before exporting. ':'')+(unsupervised?'Descriptive fit on every selected row. ':'Model and preprocessing fitted on training rows only. ')+(r.features.length>1&&r.task!=='projection'?'This chart shows only the first '+(r.task==='clustering'?'two features; clustering used all selected features.':'feature; the model used every selected feature. '):'')+'All selected rows are used; chart draws at most400 regular points plus extrema.';$('export-svg').disabled=stale;
+ const stale=!workbench?.getResult();$('plot-state').textContent=stale?'/ previous run · settings changed':'/ '+r.modelLabel;$('plot-caption').textContent=(stale?'Previous configuration; run again before exporting. ':'')+(unsupervised?'Descriptive fit on every selected row. ':'Model and preprocessing fitted on training rows only. ')+(r.features.length>1&&r.task!=='projection'?'This chart shows only the first '+(r.task==='clustering'?'two features; clustering used all selected features.':'feature; the model used every selected feature. '):'')+'All selected rows are used; chart draws at most400 regular points plus extrema.';$('export-svg').disabled=stale||!canOperate();
 }
-workbench=initWorkbench({onResult:renderAdvancedPlot,onInvalidate:message=>{$('plot-state').textContent='/ previous or pending run';$('plot-caption').textContent=message;$('export-svg').disabled=true;},onRestore:()=>{advancedResult=null;if(state.result)fit();else if(state.points.length)showDataset();}});
+workbench=initWorkbench({onResult:renderAdvancedPlot,onInvalidate:message=>{$('plot-state').textContent='/ previous or pending run';$('plot-caption').textContent=message;$('export-svg').disabled=true;},onRestore:()=>{advancedResult=null;if(state.result)renderNativeFit();else if(state.points.length)showDataset();}});
 
 $('controls').addEventListener('submit',event=>{event.preventDefault();if(document.activeElement?.closest('#workbench-controls'))workbench.run();else fit();});for(const id of ['scenario','noise','count'])$(id).addEventListener('input',generate);$('split').addEventListener('input',()=>{if(state.source==='local'){state.points=splitNumeric(state.localNumbers,Number($('split').value),state.seed);showDataset();}else generate();});
 $('degree').addEventListener('change',()=>{if(state.result)fit();});$('new-data').addEventListener('click',()=>{state.seed++;if(state.source==='local'){state.points=splitNumeric(state.localNumbers,Number($('split').value),state.seed);showDataset();}else generate();});$('reset').addEventListener('click',()=>{workbench?.clear();HTMLFormElement.prototype.reset.call($('controls'));state.seed=17;generate();});
@@ -81,12 +85,12 @@ $('export-csv').addEventListener('click',()=>{if(workbench?.isActive())workbench
 $('export-svg').addEventListener('click',()=>download(new XMLSerializer().serializeToString($('plot')),'image/svg+xml;charset=utf-8','adigun-data-lab-chart.svg'));
 $('previous-question').addEventListener('click',()=>{state.question=Math.max(0,state.question-1);question();});$('next-question').addEventListener('click',()=>{state.question=(state.question+1)%challenges.length;question();});
 $('local-csv').addEventListener('change',async event=>{
- const file=event.target.files?.[0];clearPending();if(!file)return;const epoch=localReadEpoch;
+ const authority=authorityToken();if(authority===null)return;const file=event.target.files?.[0];clearPending();if(!file)return;const epoch=localReadEpoch;
  try{
-  if(file.size>2_000_000)throw new RangeError('Choose a CSV no larger than 2 MB.');const text=await file.text();if(epoch!==localReadEpoch)return;const parsed=parseCSV(text),columns=numericColumns(parsed);if(!columns.length)throw new RangeError('The CSV needs at least one complete numeric column. Missing values must be cleaned locally.');pendingLocal=parsed;
+  if(file.size>2_000_000)throw new RangeError('Choose a CSV no larger than 2 MB.');const text=await file.text();if(epoch!==localReadEpoch||!acceptsAuthority(authority))return;const parsed=parseCSV(text),columns=numericColumns(parsed);if(!columns.length)throw new RangeError('The CSV needs at least one complete numeric column. Missing values must be cleaned locally.');pendingLocal=parsed;
   const add=(target,value,text)=>{const option=document.createElement('option');option.value=String(value);option.textContent=text;target.append(option);};add($('local-x'),-1,'Row position (not a measured feature)');for(const column of columns){add($('local-x'),column.index,column.name);add($('local-y'),column.index,column.name);}if(columns.length>1)$('local-x').value=String(columns[0].index);$('local-y').value=String(columns.at(-1).index);
   $('local-columns').hidden=false;$('local-summary').textContent=`${parsed.rows.length} local rows · ${columns.length} complete numeric columns. Choose meaningful quantities.`;$('local-import-status').textContent='Choose columns, then load only those numbers. No file is uploaded.';
- }catch(error){if(epoch!==localReadEpoch)return;clearPending();$('local-import-status').textContent=error instanceof RangeError?error.message:'This CSV could not be read. Choose another text CSV file.';}
+ }catch(error){if(epoch!==localReadEpoch||!acceptsAuthority(authority))return;clearPending();$('local-import-status').textContent=error instanceof RangeError?error.message:'This CSV could not be read. Choose another text CSV file.';}
 });
 $('load-local').addEventListener('click',()=>{
  if(!pendingLocal){$('local-import-status').textContent='Choose a local CSV first.';return;}
@@ -103,3 +107,7 @@ normalizeRestoredNativeSelections();window.addEventListener('pageshow',normalize
 generate();question();
 
 initWorkbenchAssistant({getResult:()=>workbench?.getResult()});
+
+// Presentation is not authority: every native input event reads the same live lease.
+for(const type of ['click','submit','input','change','beforeinput','drop','paste'])document.addEventListener(type,event=>{if(canOperate()||!(event.target instanceof Element))return;const target=event.target;if(target.closest('#ml-account-dialog,[data-ml-account]'))return;if(!target.closest('#controls,#studio-export-pane'))return;if(target.closest('[data-close-panel],#workbench-cancel,#workbench-clear,#clear-local'))return;if(type!=='submit'&&!target.closest('input,select,button'))return;event.preventDefault();event.stopImmediatePropagation();},{capture:true,passive:false});
+onAuthorityChange(allowed=>{if(!allowed){localReadEpoch++;pendingLocal=null;}$('export-csv').disabled=!allowed||!state.points.length;$('export-svg').disabled=!allowed||!(state.result||advancedResult);});
