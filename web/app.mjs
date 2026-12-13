@@ -1,6 +1,7 @@
+import {initCanvasEditor} from './canvas-editor.mjs';
 import {canOperate,authorityToken,acceptsAuthority,onAuthorityChange} from './account-authority.mjs';
 import {initWorkbenchAssistant} from './workbench-assistant.mjs?v=57ffe236fccc';
-import {initWorkbench} from './workbench-ui.mjs?v=36645a7e40e3';
+import {initWorkbench} from './workbench-ui.mjs?v=b7629d13aba4';
 import {makeDataset,evaluate,csv,challenges} from './lab.mjs';
 import {parseCSV,numericColumns,selectNumeric,splitNumeric} from './csv-import.mjs';
 const $=id=>document.getElementById(id),state={seed:17,points:[],result:null,question:0,answered:new Map(),source:'synthetic',localNumbers:null,localLabels:null};
@@ -106,6 +107,7 @@ function normalizeRestoredNativeSelections(){for(const id of ['scenario','count'
 normalizeRestoredNativeSelections();window.addEventListener('pageshow',normalizeRestoredNativeSelections);
 generate();question();
 
+initCanvasEditor({getTable:()=>workbench?.getTable()??{headers:['x','y'],rows:state.points.map(p=>[p.x,p.y])},editCell:(row,column,text)=>{if(!canOperate())throw new RangeError('Sign in to edit data.');if(workbench?.getTable())return workbench.editCell(row,column,text);const value=Number(text);if(!text.trim()||!Number.isFinite(value)||Math.abs(value)>1e12)throw new RangeError('Enter a finite number within ±10¹².');const point=state.points[row];if(!point||![0,1].includes(column))throw new RangeError('Choose an existing observation.');point[column===0?'x':'y']=value;state.source='local';state.localLabels={x:'x',y:'y'};state.localNumbers=state.points.map(p=>({x:p.x,y:p.y}));showDataset();}});
 initWorkbenchAssistant({getResult:()=>workbench?.getResult()});
 
 // Presentation is not authority: every native input event reads the same live lease.
