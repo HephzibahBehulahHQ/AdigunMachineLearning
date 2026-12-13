@@ -40,5 +40,5 @@ test('actual local fetch rejects privileged redirect and never reaches destinati
 });
 test('SQL acceptance fixture remains pre-proof rollback-only and bootstrap is explicit disposable CI',async()=>{
  const {readFile}=await import('node:fs/promises');const sql=await readFile(new URL('../supabase/tests/adigunmachinelearning_account_isolation.sql',import.meta.url),'utf8');
- assert.match(sql,/^begin;/m);assert.match(sql,/rollback;\s*$/);assert.match(sql,/Fixture requires an unprovisioned product proof table/);assert.match(sql,/set local role anon/);assert.match(sql,/set local role authenticated/);assert.doesNotMatch(sql,/create.*auth\.(?:users|sessions)|insert into auth\./i);
+ assert.match(sql,/^begin;/m);assert.match(sql,/rollback;\s*$/);assert.match(sql,/Fixture requires an unprovisioned product proof table/);assert.match(sql,/set local role anon/);assert.match(sql,/set local role authenticated/);assert.match(sql,/first is null or second is null/);assert.match(sql,/second->>'serverNow' is null/);assert.match(sql,/pg_catalog.jsonb_typeof\(expired\) <> 'object'/);assert.match(sql,/Correct-proof throttle insert\/upsert/);assert.match(sql,/Anon correct-proof wrapper failed to read/);assert.doesNotMatch(sql,/create.*auth\.(?:users|sessions)|insert into auth\./i);
 });

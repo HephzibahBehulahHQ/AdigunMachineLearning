@@ -23,7 +23,10 @@ begin
   end if;
   first := public.adigunmachinelearning_guest_trial_status(proof,repeat('c',64),true);
   second := public.adigunmachinelearning_guest_trial_status(proof,repeat('c',64),true);
-  if (first->>'expiresAt')::bigint-(first->>'startedAt')::bigint <> 240000
+  if first is null or second is null or pg_catalog.jsonb_typeof(first) <> 'object' or pg_catalog.jsonb_typeof(second) <> 'object'
+     or first->>'startedAt' is null or first->>'expiresAt' is null or first->>'serverNow' is null
+     or second->>'startedAt' is null or second->>'expiresAt' is null or second->>'serverNow' is null
+     or (first->>'expiresAt')::bigint-(first->>'startedAt')::bigint <> 240000
      or first->>'startedAt' is distinct from second->>'startedAt'
      or first->>'expiresAt' is distinct from second->>'expiresAt' then
     raise exception 'Lease duration or insert-on-conflict immutability failed';
@@ -31,13 +34,23 @@ begin
   insert into adigunmachinelearning_private.guest_trials(installation_key,started_ms)
   values(repeat('d',64),old_start);
   expired := public.adigunmachinelearning_guest_trial_status(proof,repeat('d',64),true);
-  if (expired->>'expiresAt')::bigint <> old_start+240000
+  if expired is null or pg_catalog.jsonb_typeof(expired) <> 'object'
+     or expired->>'startedAt' is null or expired->>'expiresAt' is null or expired->>'serverNow' is null
+     or (expired->>'startedAt')::bigint <> old_start
+     or (expired->>'expiresAt')::bigint <> old_start+240000
      or (expired->>'expiresAt')::bigint >= (expired->>'serverNow')::bigint then
     raise exception 'Expired first entry was renewed';
+  end if;
+  if public.adigunmachinelearning_account_rate_limit(proof,'guest:edge-global') is distinct from true
+     or public.adigunmachinelearning_account_rate_limit(proof,'guest:edge-global') is distinct from true then
+    raise exception 'Correct-proof throttle insert/upsert did not allow initial requests';
   end if;
   if public.adigunmachinelearning_account_rate_limit(repeat('b',72),'guest:edge-global') is distinct from false
      or public.adigunmachinelearning_account_rate_limit(proof,'another-product:unbounded') is distinct from false then
     raise exception 'Throttle proof or bucket scope failed';
+  end if;
+  if public.adigunmachinelearning_check_product_password(proof,'synthetic@example.test',repeat('f',64)) is distinct from false then
+    raise exception 'Missing product account passed credential proof';
   end if;
   if public.adigunmachinelearning_activate_product_account(proof,'synthetic@example.test',repeat('f',64)) is distinct from false
      or public.adigunmachinelearning_verify_product_session(proof,'synthetic@example.test',repeat('f',64)) is distinct from false
@@ -59,6 +72,12 @@ $$;
 set local role anon;
 do $$
 begin
+  if public.adigunmachinelearning_account_rate_limit(repeat('a',72),'guest:edge-global') is distinct from true then
+    raise exception 'Anon correct-proof throttle wrapper failed';
+  end if;
+  if public.adigunmachinelearning_guest_trial_status(repeat('a',72),repeat('c',64),false) is null then
+    raise exception 'Anon correct-proof wrapper failed to read its existing lease';
+  end if;
   if public.adigunmachinelearning_guest_trial_status(repeat('b',72),repeat('c',64),true) is not null then
     raise exception 'Anon wrong proof accepted';
   end if;

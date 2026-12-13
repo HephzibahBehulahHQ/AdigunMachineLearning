@@ -19,6 +19,11 @@
     "currentNormalizedSHA256": {
       "account-core.mjs": "d99ad61da97c5b23fd01f82d1794c9f2579f2cc646f38748af926ae2c4bbd337",
       "edge-transport.mjs": "784f52663722e40975b7bca2ec50ce1f3544d065b64963c8ed6647dc4c1d5d37"
+    },
+    "sqlPositiveCoveragePattern": {
+      "source": "MultiEditor corrected independent fixture",
+      "sha256": "e5e42d90cfec61abcde5e67abf0c32a306593a7bcb31a2ca63735a970dd037d5",
+      "ownExtra": "all reply fields/object guards plus authenticated/noJWT denial"
     }
   }
 }
