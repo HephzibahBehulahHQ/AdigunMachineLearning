@@ -1,0 +1,5 @@
+project_id = "fqcbfnktdvqojyezxeis"
+
+[functions.adigunmachinelearning-accounts]
+verify_jwt = false
+entrypoint = "./functions/adigunmachinelearning-accounts/index.ts"
