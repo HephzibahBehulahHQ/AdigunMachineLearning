@@ -50,11 +50,15 @@ test('provider failures cannot expose server data or mint an offline lease',asyn
  const env=productServerEnvironment({providerURL:base,publicKey:'synthetic-public',accountSecret:'a'.repeat(72),workerProof:'b'.repeat(72),fetcher:async()=>{throw Error('private-provider-error')}});
  const r=await post(createEdgeAccountHandler({core,env}),{step:'guest',allowStart:true,installationId:'ffb7a09c-afbe-4c09-9bad-40dc2159e8ee'});assert.equal(r.status,503);assert.deepEqual(await r.json(),{error:'account-unavailable',ticketUpdates:{}});
 });
-test('server entrypoint reads only independent ML secrets and fixed function config, without frontend activation',async()=>{
+test('server entrypoint keeps independent ML secrets and backend assets private with exact approved frontend endpoint',async()=>{
  const entry=await read('supabase/functions/adigunmachinelearning-accounts/index.ts'),config=await read('supabase/config.toml');
  assert.match(entry,/ADIGUNMACHINELEARNING_ACCOUNT_SECRET/);assert.match(entry,/ADIGUNMACHINELEARNING_ACCOUNT_RPC_PROOF/);assert.match(entry,/SUPABASE_ANON_KEY/);assert.doesNotMatch(entry,/SERVICE_ROLE|ADIGUNOSCILLOSCOPE|vncko/);
  assert.match(config,/project_id = "fqcbfnktdvqojyezxeis"/);assert.match(config,/functions\.adigunmachinelearning-accounts/);assert.match(config,/verify_jwt = false/);
- assert.doesNotMatch(await read('web/index.html'),/supabase|functions\/v1|account-core|edge-transport/);
+ const html=await read('web/index.html'),build=await read('scripts/build.mjs');
+ assert.match(html,/https:\/\/fqcbfnktdvqojyezxeis\.supabase\.co\/functions\/v1\/adigunmachinelearning-accounts/);
+ assert.doesNotMatch(html.replaceAll('https://fqcbfnktdvqojyezxeis.supabase.co/functions/v1/adigunmachinelearning-accounts',''),/supabase|functions\/v1/);
+ assert.doesNotMatch(html,/account-core|edge-transport|provider-adapter|ACCOUNT_SECRET|ACCOUNT_RPC_PROOF/);
+ assert.doesNotMatch(build,/account-core|edge-transport|provider-adapter|supabase\/functions|supabase\/migrations|SUPABASE_ANON_KEY|ACCOUNT_SECRET|ACCOUNT_RPC_PROOF/);
 });
 
 test("historical canonical backend bytes remain recorded independently of hardening",async()=>{

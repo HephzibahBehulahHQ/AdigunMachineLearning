@@ -1,0 +1,56 @@
+import {bindAccountAuthority,refreshAuthority} from '../account-authority.mjs';
+// Product-owned runtime shared by the fixed production composition and explicit local tests.
+import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs';
+import {withResetCleanup} from './lifecycle-client.mjs';
+import {mountNativeAccount,ACCOUNT_COPY} from './native-account.mjs?v=59d0f6ad6974';
+import {createNativeAccountAdapter} from './native-adapter.mjs';
+export function mountAccountRuntime({document:doc,fetcher,store,now,localCandidate}){
+ if(typeof fetcher!=='function'||!store||typeof localCandidate!=='boolean')throw Error('EXPLICIT_PRODUCT_RUNTIME_DEPENDENCIES_REQUIRED');
+ const win=doc.defaultView,clock=createAccessClock(now),controls=doc.querySelector('#controls');
+ let closed=false,entering=false,needsProbe=false,adapter;
+ const channel=typeof win.BroadcastChannel==='function'?new win.BroadcastChannel('adigunmachinelearning-account-change-v1'):null;
+ let unbind=()=>{};const disabledBeforeLock=new Map();
+ const safeSelector='[data-close-panel],#workbench-cancel,#workbench-clear,#clear-local';
+ function access(){const locked=clock.mode()==='locked';controls.inert=false;controls.dataset.accountLocked=String(locked);
+  if(locked){for(const node of controls.querySelectorAll('input,select,button')){if(node.matches(safeSelector))continue;if(!disabledBeforeLock.has(node))disabledBeforeLock.set(node,node.disabled);node.disabled=true;}}
+  else{for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();}
+  refreshAuthority();updateIcon();
+ }
+ const client=createAccountClient({store,fetcher,now,onTicketChange:()=>channel?.postMessage({changed:true}),onStorageFailure:()=>{clock.lock();access();}});
+ const lifecycle=withResetCleanup({client,store,onResetStart:()=>{clock.lock();access();},onChanged:()=>channel?.postMessage({changed:true})});
+ adapter=createNativeAccountAdapter({client:lifecycle,clock,endpoint:ACCOUNT_ENDPOINT,onAuthority:access});
+ unbind=bindAccountAuthority(adapter);
+ const view=mountNativeAccount({document:doc,client:adapter,localCandidate,initialMessage:'required'});
+ function updateIcon(){
+  const button=doc.querySelector('.studio-toolbar [data-ml-account]');if(!button)return;
+  const mode=clock.mode(),language=doc.documentElement.lang;
+  const t=ACCOUNT_COPY[language]||ACCOUNT_COPY.en,label=t.account+' · '+t[mode==='member'?'member':mode==='guest'?'guest':'signin'];
+  button.classList.add('studio-user-account');button.dataset.accountState=mode;button.setAttribute('aria-label',label);button.title=label;
+ }
+ function inStudio(){return ['#studio','#experiment'].includes(win.location.hash);}
+ async function enter(){
+  if(entering||closed||!inStudio())return;entering=true;
+  try{const response=await adapter.request({step:'guest',allowStart:false});
+   if(response.step==='guest'&&response.trialAvailable===true&&inStudio())await view.refresh({allowStart:true});
+   else await view.refresh({allowStart:false});
+  }catch{clock.lock();access();}finally{entering=false;if(needsProbe&&!closed){needsProbe=false;void enter();}}
+ }
+ function invalidate(){adapter.invalidate();access();if(inStudio()){if(entering)needsProbe=true;else void enter();}}
+ if(channel)channel.onmessage=invalidate;
+ const onFocus=()=>{if(inStudio()){access();if(entering)needsProbe=true;else void enter();}};
+ const onVisible=()=>{if(doc.visibilityState==='visible')onFocus();};
+ win.addEventListener('hashchange',enter);win.addEventListener('focus',onFocus);doc.addEventListener('visibilitychange',onVisible);
+  // Only operation controls are disabled; navigation stays reachable.
+ const inputEvents=['pointerdown','mousedown','touchstart','click','dblclick','keydown','beforeinput','input','change','submit','drop','paste','cut','wheel'];
+ function guardInput(event){
+  if(!inStudio()||clock.mode()!=='locked')return;
+  if(event.type==='keydown'&&(['Tab','Escape'].includes(event.key)||((event.ctrlKey||event.metaKey)&&['c','p','s'].includes(event.key.toLowerCase()))))return;
+  if(!(event.target instanceof win.Element))return;
+  if(event.target.closest(safeSelector))return;
+  if(event.type!=='submit'&&!event.target.closest('input,select,button'))return;
+  event.preventDefault();event.stopImmediatePropagation();access();
+ }
+ for(const name of inputEvents)controls.addEventListener(name,guardInput,{capture:true,passive:false});
+ const interval=win.setInterval(access,250);access();void enter();
+ return {view,adapter,clock,dispose(){closed=true;unbind();for(const name of inputEvents)controls.removeEventListener(name,guardInput,true);win.clearInterval(interval);win.removeEventListener('hashchange',enter);win.removeEventListener('focus',onFocus);doc.removeEventListener('visibilitychange',onVisible);channel?.close();view.dispose();void Promise.resolve(store.close()).catch(()=>{});for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();controls.inert=false;delete controls.dataset.accountLocked;}};
+}

@@ -136,3 +136,6 @@ html.studio-document,body.studio-mode{height:100%;height:100dvh;overflow:clip}
 @media(max-height:450px){.studio-mode #studio .studio-panel-handles{padding-block:1px}.studio-panel-handles button{min-height:26px}.studio-mode #studio #studio-export-pane{max-height:32dvh}}
 .studio-mode #studio[data-bottom="false"] .studio-status{display:none}
 body.studio-mode:has(#studio[data-bottom="false"])>footer{display:none}
+
+/* Native Studio user icon; authority state is supplied by the verified account clock. */
+.studio-toolbar .studio-user-account{position:relative;font-size:0!important;min-width:40px;min-height:36px;padding:4px 10px!important}.studio-user-account::before{content:'👤';font-size:22px;line-height:1}.studio-user-account::after{content:'';position:absolute;right:4px;bottom:4px;width:7px;height:7px;border-radius:50%;background:var(--muted);border:1px solid var(--bg)}.studio-user-account[data-account-state=member]::after{background:#54dca9}.studio-user-account[data-account-state=guest]::after{background:var(--gold)}
