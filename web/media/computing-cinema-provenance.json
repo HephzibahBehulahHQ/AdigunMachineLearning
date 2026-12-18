@@ -1,0 +1,32 @@
+{
+  "sourcePage": "https://www.pexels.com/video/woman-typing-on-keyboard-7581246/",
+  "sourceId": 7581246,
+  "title": "Woman Typing On Keyboard",
+  "creator": "RDNE Stock project",
+  "creatorURL": "https://www.pexels.com/@rdne/",
+  "license": "Pexels License (not Creative Commons or open-source)",
+  "licenseURL": "https://www.pexels.com/license/",
+  "sourceLicenseIdentifier": "Pexels",
+  "checkedAt": "2026-12-18T02:55:58.563711+00:00",
+  "sourceDownload": "https://videos.pexels.com/video-files/7581246/7581246-hd_1920_1080_30fps.mp4",
+  "sourceBytes": 5310279,
+  "sourceSHA256": "3d50aa3c6e18c7500c9d5a5cd186cc6dda2895991d835e030f4a4365a82f22df",
+  "adaptation": "Full 8.5-second, 1920x1080, 30 fps original framing; silent H264/MP4 and VP9/WebM, metadata stripped; no upscaling or frame interpolation. Poster extracted at 1 second.",
+  "purpose": "Real professional computing atmosphere only; not a recording of this Data Lab, a model inference session or an endorsement.",
+  "rightsSummary": "Official Pexels licence permits free use and modification for websites/apps. No implied endorsement, unaltered stock resale, stock-platform redistribution or offensive depiction. Source is silent; no music rights assumed.",
+  "files": {
+    "computing-cinema.mp4": {
+      "bytes": 2989801,
+      "sha256": "7fcbd83aee6b00dfb65a2aa3d9891182bfd8895a0fe45819911f26cc6b21a0c3"
+    },
+    "computing-cinema.webm": {
+      "bytes": 1467696,
+      "sha256": "d6bd753b32c78865f5ad4f29c8852eb67b9e0a25561646ad0270f1b604dcf16c"
+    },
+    "computing-cinema.jpg": {
+      "bytes": 64842,
+      "sha256": "09f9ec1b1b20a9c1c56ba37bd04e817cae2a48162cb01e5417a63abda7a6ea84"
+    }
+  },
+  "cadenceEvidence": "Actual adapted MP4: 255 frames over 8.5 seconds; ffmpeg mpdecimate retains all 255 materially distinct frames. Original 30fps source, no interpolation."
+}

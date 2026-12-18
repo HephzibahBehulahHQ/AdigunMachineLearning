@@ -22,6 +22,17 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run build
+      - name: Verify cinematic frame and real native public lesson
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ml-browser" --no-audit --no-fund playwright-core@1.57.0
+          export NODE_PATH="$RUNNER_TEMP/ml-browser/node_modules"
+          "$RUNNER_TEMP/ml-browser/node_modules/.bin/playwright-core" install --with-deps chromium
+          export PRODUCT_TEST_CHROMIUM="$(node -p "require('playwright-core').chromium.executablePath()")"
+          python3 -m http.server 33469 --bind 127.0.0.1 --directory dist > "$RUNNER_TEMP/ml-browser.log" 2>&1 &
+          test_server_pid=$!
+          trap 'kill "$test_server_pid"' EXIT
+          export MACHINELEARNING_TEST_URL="http://127.0.0.1:33469/"
+          node tests/browser/cinematic-landing.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
