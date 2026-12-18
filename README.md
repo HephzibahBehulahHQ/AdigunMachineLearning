@@ -4,7 +4,7 @@ An independent browser laboratory for regression and the existing sales/SQL stud
 
 The searchable library integrates reviewed editions of the owner's existing Sales Exploration and Bicycle SQL notebooks, a corrected Python starter, twelve SQL exercises, table schemas and a dashboard/DAX blueprint. Seven entries provide fourteen working study downloads. The original source notebooks were inspected without execution; only the newly reviewed editions were tested on their explicitly synthetic companions.
 
-A genuine product screen recording, poster and captions are served locally. The interface retains the Hephzibah Behulah cyan/gold identity, official mark and five-brand header/footer. No external AI service, account, upload endpoint or runtime dependency on Admin/another product is used.
+Two genuine product screen recordings, posters and captions are served locally. The interface retains the Hephzibah Behulah cyan/gold identity, official mark and five-brand header/footer. No external inference API, automatic dataset upload or runtime dependency on Admin/another product is used. The existing independent product account transport protects Studio access; its canonical origin, release attestation and pinned source are preserved.
 
 ## Run and verify
 
@@ -42,4 +42,10 @@ Canonical hostname: `adigunmachinelearning.hephzibahbehulah.com`. GitHub Pages A
 
 English (`en`), German (`de`), Yoruba (`yo`) and Nigerian Pidgin (`pcm`) are available on the landing and native Studio. Navigation, operating labels and meaningful native command search translate and persist through navigation/reload. Authored lessons, reviewed publications, technical notation and user CSV column names retain their original text. Translations have not received independent human review. Models, selected CSV numbers, study resources and genuine existing films are unchanged.
 
-Online account/session/server-trial capability remains **OPEN**: this static product has no configured independent authentication backend. No local fake login or timer is introduced.
+The current production account controller uses the existing root-approved release attestation and the independent `adigunmachinelearning-accounts` namespace. It enforces the exact canonical product origin and unchanged server-issued trial/member authority; foreign-origin previews do not activate it. This records the existing source baseline, not a new certification of OTP, cross-user privacy or remaining backend acceptance gates. No local fake login or timer is introduced.
+
+## Current native workbench and cinematic entrance
+
+The original regression experiment remains alongside the genuine worker-based classical model workbench: regression, classification, clustering, PCA, comparisons, predictions and explicit exports. See `docs/LOCAL_WORKBENCH.md` for exact methods, bounds and limitations. The existing optional local SmolLM2 helper loads only by explicit choice; it never replaces deterministic metrics, retrains classical models or automatically uploads a dataset. Its model weights are not part of this landing-page update.
+
+A clean independent cinematic entrance keeps the genuine public quick-fit lesson, library, quiz and both original films on demand. Related real computing footage is independently bundled here: RDNE Stock project, Pexels 7581246, under the Pexels License (not Creative Commons/open-source). The silent 8.5-second original 1920×1080 framing is atmosphere, not a recording of this lab or model inference. See `web/media/computing-cinema-provenance.json` for source, licence and SHA-256. Settings preserve languages/theme and all films; pause/reduced-motion and existing native Studio/account boundaries remain.
