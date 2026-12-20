@@ -1,4 +1,4 @@
-import {createAccountClient,createAccountStore,createAccessClock,ACCOUNT_ENDPOINT} from './account-candidate/account-client.mjs';
+import {createAccountClient,createAccountStore,createAccessClock,ACCOUNT_ENDPOINT} from './account-candidate/account-client.mjs?v=8fb9939141fb';
 import {createNativeAccountAdapter} from './account-candidate/native-adapter.mjs';
 import {withResetCleanup} from './account-candidate/lifecycle-client.mjs';
 import {mountNativeAccount} from './account-candidate/native-account.mjs?v=59d0f6ad6974';

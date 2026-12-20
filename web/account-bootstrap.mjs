@@ -1,4 +1,4 @@
-import {mountProductionAccount,productionAccountApproved} from './account-candidate/production-controller.mjs';
+import {mountProductionAccount,productionAccountApproved} from './account-candidate/production-controller.mjs?v=11753785567f';
 let mounted=null;
 // Loading a landing page performs no provider request; enter is Studio-only.
 export function startProductionAccount(document=globalThis.document){

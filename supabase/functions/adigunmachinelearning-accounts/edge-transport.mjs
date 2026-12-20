@@ -5,7 +5,7 @@ const SLUG = 'adigunmachinelearning-accounts';
 const COOKIE_PREFIX = '__Host-adigunmachinelearning-';
 const TICKETS = Object.freeze({challenge:'account', trial:'trial', session:'session'});
 const FIELDS = new Set(['step','mode','email','password','code','allowStart','installationId','tickets']);
-const SEALED = /^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/;
+const SEALED = /^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,8192}$/;
 const MAX = 16384;
 async function readJSON(request) {
   const reader = request.body?.getReader(); if (!reader) throw Error('body');

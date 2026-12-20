@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -49,6 +50,23 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/configure-pages@v5
+      - name: Reject stale source immediately before publishing
+        env:
+          GH_READ_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY_GUARD'
+          import json, os, urllib.request
+          if os.environ.get('GITHUB_REF') != 'refs/heads/main' or os.environ.get('GITHUB_EVENT_NAME') == 'pull_request':
+              raise SystemExit('Only the current main source may publish.')
+          expected = os.environ['GITHUB_SHA']
+          request = urllib.request.Request('https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/ref/heads/main',
+              headers={'Authorization': 'Bearer ' + os.environ['GH_READ_TOKEN'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'HB-CyberSpace-release-guard'})
+          with urllib.request.urlopen(request, timeout=20) as response:
+              actual = json.load(response)['object']['sha']
+          if actual != expected:
+              raise SystemExit('Main advanced; this stale source will not be published. Wait for the newer main run.')
+          print('Latest main matches the reviewed source. Publishing through the existing Pages workflow.')
+          PY_GUARD
       - name: Deploy reviewed static assets
         id: deployment
         uses: actions/deploy-pages@v4

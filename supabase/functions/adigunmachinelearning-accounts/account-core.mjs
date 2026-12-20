@@ -1,3 +1,4 @@
+import {confirmedIdentity,validMemberId} from './private-identity.mjs';
 const providerOrigin = 'https://fqcbfnktdvqojyezxeis.supabase.co';
 const productOrigin = 'https://adigunmachinelearning.hephzibahbehulah.com';
 const cookieName = "__Host-adigunmachinelearning-account";
@@ -41,8 +42,11 @@ async function handleRequest(request, env, origin) {
     if (!(await env.ACCOUNT_LIMITER.limit({ key: bucket + ip })).success)
       return reply(429, { error: "wait-and-retry" });
     if (body?.step === "guest") return await guestTrial(body, request, env);
-    if (body?.step === "sign-out")
-      return reply(200, { step: "signed-out" }, cookie("", 0, sessionCookieName));
+    if (body?.step === "sign-out"){
+      const session=await open(env,readCookie(request,sessionCookieName));
+      if(validMemberId(session?.userId)&&session.accessToken){const revoked=await provider(env,'/auth/v1/logout?scope=local',{},session.accessToken);if(!revoked.ok&&![401,403].includes(revoked.status))return reply(503,{error:'private-sign-out-unavailable'});}
+      return reply(200, { step: "signed-out" }, [cookie("", 0, sessionCookieName),cookie("",0)]);
+    }
     if (body?.step === "begin") {
       return await begin(body, env, origin);
     }
@@ -66,8 +70,10 @@ function readCookie(request, name) {
 async function guestTrial(body, request, env) {
   const session = await open(env, readCookie(request, sessionCookieName));
   const now = Date.now();
-  if (session?.kind === "session" && session.expiresAt > now)
-    return reply(200, { step: "signed-in", expiresAt: session.expiresAt, serverNow: now, remainingMs: session.expiresAt - now });
+  if (session?.kind === "session" && session.expiresAt > now){
+    const userId=await confirmedIdentity(session,(...args)=>provider(env,...args));
+    return reply(200, { step: "signed-in", expiresAt: session.expiresAt, serverNow: now, remainingMs: session.expiresAt - now,userId,privateSessionReady:!!userId,privateStorageReady:false });
+  }
   const saved = readCookie(request, guestCookieName);
   const trial = saved ? await open(env, saved) : null;
   if (!env.GUEST_TRIALS) return reply(503, { error: "account-unavailable" });
@@ -186,7 +192,7 @@ async function verify(body, request, env, origin) {
     return reply(401, { error: "invalid-or-expired-email-code" });
   const session = await checked.json();
   if (
-    !session?.access_token ||
+    typeof session?.access_token!=='string' || !session.access_token || session.access_token.length>6000 || !validMemberId(session.user?.id) ||
     !session.refresh_token ||
     !session.user?.email_confirmed_at ||
     session.user.is_anonymous ||
@@ -234,10 +240,12 @@ async function verify(body, request, env, origin) {
       { error: "product-account-not-authorized" },
       cleared,
     );
+  if(registration)return reply(200,{step:'registered'},cleared);
+  if(recovery)return reply(200,{step:'password-reset'},[cleared,cookie('',0,sessionCookieName)]);
   const serverNow = Date.now();
-  const expiresAt = serverNow + sessionAge * 1000;
-  const sessionValue = await seal(env, {kind: "session", expiresAt});
-  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: sessionAge * 1000}, [
+  const expiresAt = serverNow + sessionAge * 1000,userId=session.user.id.toLowerCase();
+  const sessionValue = await seal(env, {kind: "session", expiresAt,userId,accessToken:session.access_token});
+  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: sessionAge * 1000,userId,privateSessionReady:true,privateStorageReady:false}, [
     cleared,
     cookie(sessionValue, sessionAge, sessionCookieName),
   ]);
@@ -251,9 +259,9 @@ function provider(env, path, data, token, schema) {
   if (token) headers.Authorization = "Bearer " + token;
   if (schema) headers["Content-Profile"] = schema;
   return fetch(new URL(path, env.SUPABASE_URL), {
-    method: "POST",
+    method: data===undefined?"GET":"POST",
     headers,
-    body: JSON.stringify(data),
+    body: data===undefined?undefined:JSON.stringify(data),
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
@@ -334,7 +342,7 @@ async function seal(env, data) {
 }
 
 async function open(env, value) {
-  if (!value || !/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/.test(value))
+  if (!value || !/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,8192}$/.test(value))
     return null;
   try {
     const [iv, ciphertext] = value.split(".");

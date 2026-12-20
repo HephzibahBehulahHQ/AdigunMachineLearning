@@ -1,6 +1,6 @@
 import {bindAccountAuthority,refreshAuthority} from '../account-authority.mjs';
 // Product-owned runtime shared by the fixed production composition and explicit local tests.
-import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs';
+import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs?v=8fb9939141fb';
 import {withResetCleanup} from './lifecycle-client.mjs';
 import {mountNativeAccount,ACCOUNT_COPY} from './native-account.mjs?v=59d0f6ad6974';
 import {createNativeAccountAdapter} from './native-adapter.mjs';

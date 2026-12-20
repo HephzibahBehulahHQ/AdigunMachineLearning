@@ -1,0 +1,29 @@
+# Verified identity and account-standard rollout
+
+This is an additive source stage under the owner's current account-standard rollout, not a claim that the historical release attestation reviewed these new bytes. The existing attestation remains evidence of the prior deployed baseline. No real mail, secret, provider configuration or SQL is changed by this source work.
+
+## Ordered compatibility release
+
+1. Merge and publish the frontend opaque-ticket decoder expansion first (maximum sealed ciphertext8192bytes; response32KiB and request16KiB limits remain).
+2. Root reviews/deploys the exact five product-local Edge files, preserving current provider mode, keys, worker proof and baseline schema.
+3. Finish the identity-aware native workspace/save UI, account-state isolation and actual two-account acceptance. This stage alone does not make the Studio private or complete that UI.
+
+Do not deploy the identity Edge ahead of the decoder: the previous public decoder accepts only1024ciphertextbytes, which may reject a legitimate server-sealed provider JWT envelope. The expanded decoder accepts existing entitlement tickets; no new API call, authority or guessed identity is introduced by this compatibility change.
+
+## Server identity
+
+Fresh sign-in verifies the provider-confirmed UUID and product password/session RPC, then stores that UUID and provider access JWT inside the existing server-encrypted opaque session. It returns UUID/capability flags, never a plaintext provider JWT or refresh token. Restoring private identity checks Auth/user and the already-installed public.adigunmachinelearning_has_verified_product_session helper. An8-hour entitlement is distinct from provider JWT validity: an expired/revoked provider session cannot identify a private-data owner. Legacy entitlement-only tickets remain compatible but return no verified private identity.
+
+No new SQL is needed for this identity-only stage. The existing account baseline20261213000300 and its verified-session helper are prerequisites. No cloud-project/profile API is offered; privateStorageReady is false. A future real private store requires separate product-owned authorization code and reviewed migration, not a decorative form.
+
+Registration activates and verifies the account but returns registered, without granting an8-hour product session. The user must then sign in with a fresh OTP. Recovery returns password-reset and clears the old product session; it also requires a fresh sign-in. Existing product-password proof/duplicate-registration guards are retained. The existing public UI already handles registered/password-reset outcomes. Sign-out of a new identity session calls provider local-session logout before clearing server authority; old entitlement tickets remain compatible. The next frontend isolation stage must clear client authority before fallible network cleanup.
+
+## Evidence and limits
+
+The source suite uses the real local opaque transport, account crypto, product adapter and lifecycle with synthetic upstream Auth/PostgREST responses. Registration/fresh-sign-in/recovery/duplicate-password/cross-UID failures are exercised; additional identity tests deny anonymous, mismatched, expired and non-product sessions. Core and transport hashes are repinned transparently to the candidate; original migration and original-source fixtures remain unchanged.
+
+Real hosted identity, logout/revocation, two controlled accounts, native dataset/model/LLM isolation, named project saves, profile and cloud projects are not certified by these synthetic tests. They remain explicit rollout gates. Nothing imports hallo or another product at runtime.
+
+The compatibility frontend versions the complete bootstrap → production-controller → runtime → transport import chain, plus the standalone account page. Current server authority module remains a single unversioned module to avoid splitting native access state. This updates newly loaded pages; an already running legacy tab must reload to use a newer client. Existing session data is never guessed from an email or local flag.
+
+100 Node checks and the public asset build pass locally. The source publisher keeps its serial per-ref group and rejects stale main immediately before Pages deployment; this is not an atomic lock against another agent merging. Backend source checks include the new identity cases. The new server source is not installed merely by merging this static frontend compatibility stage.

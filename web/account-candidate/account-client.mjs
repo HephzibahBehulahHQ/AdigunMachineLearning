@@ -2,7 +2,7 @@
 export const ACCOUNT_ENDPOINT = 'https://fqcbfnktdvqojyezxeis.supabase.co/functions/v1/adigunmachinelearning-accounts';
 const databaseName='adigunmachinelearning-account-v1', storeName='state';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const sealed=/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/;
+const sealed=/^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,8192}$/;
 const kinds=['trial','challenge','session'];
 const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 function validTickets(value){return plain(value)&&Object.entries(value).every(([key,v])=>kinds.includes(key)&&typeof v==='string'&&sealed.test(v));}
