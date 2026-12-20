@@ -10,8 +10,8 @@ function fixture() {
     async claim(key){claims++;if(!leases.has(key))leases.set(key,{startedAt:now,expiresAt:now+240000});return {...leases.get(key),serverNow:now};},
     async read(key){reads++;return leases.has(key)?{...leases.get(key),serverNow:now}:null;}}};
   const handler=createEdgeAccountHandler({core,env});
-  const post=async(body,origin=PRODUCT_ORIGIN)=>{
-    const response=await handler(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}));
+  const post=async(body,origin=PRODUCT_ORIGIN,identity=true)=>{
+    const response=await handler(new Request(endpoint,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(identity?{Accept:'application/json;hb-account-identity=1, application/json;q=0.9'}:{})},body:JSON.stringify(body)}));
     return {response,data:await response.json()};
   };
   return {env,handler,post,leases,advance:ms=>{now+=ms;},stats:()=>({claims,reads})};
@@ -53,16 +53,19 @@ test('syntactically valid forged encrypted ticket cannot create a fresh trial',a
 test('native product password plus email verification issues a real session; it overrides expired guest and signout clears only its ticket',async()=>{
   const f=fixture();const first=await f.post({step:'guest',allowStart:true,installationId});f.advance(240000);let sends=0,checks=0;
   const stub=mock.method(globalThis,'fetch',async(url,init)=>{
-    const payload=JSON.parse(init.body);
+    const payload=init.body?JSON.parse(init.body):null;
+    if(url.pathname==='/auth/v1/user')return Response.json({id:'11111111-1111-4111-8111-111111111111',email_confirmed_at:'2026-01-01'});
+    if(url.pathname==='/rest/v1/rpc/adigunmachinelearning_has_verified_product_session'){checks++;return Response.json(true);}
+    if(url.pathname==='/auth/v1/logout'){checks++;return new Response(null,{status:204});}
     if(url.pathname==='/auth/v1/otp'){sends++;return Response.json({});}
-    if(url.pathname==='/auth/v1/verify')return Response.json({access_token:'synthetic-provider-access',refresh_token:'synthetic-refresh',user:{id:'synthetic-user',email:'synthetic@example.test',email_confirmed_at:'2026-01-01'}});
+    if(url.pathname==='/auth/v1/verify')return Response.json({access_token:'synthetic-provider-access',refresh_token:'synthetic-refresh',user:{id:'11111111-1111-4111-8111-111111111111',email:'synthetic@example.test',email_confirmed_at:'2026-01-01'}});
     assert.equal(url.hostname,'fqcbfnktdvqojyezxeis.supabase.co');assert.ok(url.pathname.startsWith('/rest/v1/rpc/adigunmachinelearning_'));assert.equal(payload.worker_proof,'test-only-proof');checks++;return Response.json(true);
   });
   try{
     const begin=await f.post({step:'begin',mode:'sign-in',email:'synthetic@example.test',password:'Only synthetic product password'});assert.equal(begin.data.step,'verify');
     const verified=await f.post({step:'verify',code:'123456',tickets:{challenge:begin.data.ticketUpdates.challenge}});assert.equal(verified.data.step,'signed-in');assert.equal(verified.data.ticketUpdates.challenge,null);assert.ok(verified.data.ticketUpdates.session);assert.equal(verified.data.expiresAt-verified.data.serverNow,8*60*60*1000);assert.equal(verified.data.remainingMs,8*60*60*1000);
     const tickets={session:verified.data.ticketUpdates.session,trial:first.data.ticketUpdates.trial};const active=await f.post({step:'guest',tickets});assert.equal(active.data.step,'signed-in');assert.ok(active.data.remainingMs>240000);
-    const out=await f.post({step:'sign-out',tickets});assert.deepEqual(out.data.ticketUpdates,{session:null});assert.equal(sends,1);assert.equal(checks,2);for(const privateValue of ['synthetic-provider-access','synthetic-refresh','test-only-proof','test-only-encryption-key'])assert.ok(!JSON.stringify(verified.data).includes(privateValue));
+    const out=await f.post({step:'sign-out',tickets});assert.deepEqual(out.data.ticketUpdates,{session:null,challenge:null});assert.equal(sends,1);assert.equal(checks,4);for(const privateValue of ['synthetic-provider-access','synthetic-refresh','test-only-proof','test-only-encryption-key'])assert.ok(!JSON.stringify(verified.data).includes(privateValue));
     // No requests left this process; all provider responses above are explicit fixtures.
   }finally{stub.mock.restore();}
 });
@@ -106,4 +109,18 @@ test('clock-delayed and missing DB lease responses cannot be synthesized from a 
  const f=fixture(),first=await f.post({step:'guest',allowStart:true,installationId});const tickets={trial:first.data.ticketUpdates.trial};
  f.env.GUEST_TRIALS.read=async()=>null;assert.equal((await f.post({step:'guest',tickets})).response.status,503);
  const g=fixture();g.env.GUEST_TRIALS.claim=async()=>({startedAt:2000,expiresAt:242000,serverNow:1999});assert.equal((await g.post({step:'guest',allowStart:true,installationId})).response.status,503);
+});
+
+test('legacy v4 clients negotiate no identity envelope; new clients get revocation-aware verified UUID',async()=>{
+ const f=fixture();let revoke=false,outage=false,userChecks=0;const stub=mock.method(globalThis,'fetch',async(url,init)=>{
+  if(url.pathname==='/auth/v1/otp')return Response.json({});
+  if(url.pathname==='/auth/v1/verify')return Response.json({access_token:'synthetic-provider-access',refresh_token:'synthetic-refresh',user:{id:'11111111-1111-4111-8111-111111111111',email:'synthetic@example.test',email_confirmed_at:'2026-01-01'}});
+  if(url.pathname==='/auth/v1/user'){userChecks++;return outage?new Response(null,{status:503}):revoke?new Response(null,{status:401}):Response.json({id:'11111111-1111-4111-8111-111111111111',email_confirmed_at:'2026-01-01'})}
+  if(url.pathname==='/rest/v1/rpc/adigunmachinelearning_has_verified_product_session')return Response.json(true);
+  return Response.json(true);
+ });
+ try{
+  let begin=await f.post({step:'begin',mode:'sign-in',email:'synthetic@example.test',password:'Only synthetic product password'},PRODUCT_ORIGIN,false);const legacy=await f.post({step:'verify',code:'123456',tickets:{challenge:begin.data.ticketUpdates.challenge}},PRODUCT_ORIGIN,false);assert.equal(legacy.data.privateSessionReady,false);assert.equal(legacy.data.userId,null);assert(legacy.data.ticketUpdates.session.length<2074);assert.equal((await f.post({step:'guest',tickets:{session:legacy.data.ticketUpdates.session}},PRODUCT_ORIGIN,false)).data.step,'signed-in');assert.equal(userChecks,0);
+  begin=await f.post({step:'begin',mode:'sign-in',email:'synthetic@example.test',password:'Only synthetic product password'});const identified=await f.post({step:'verify',code:'123456',tickets:{challenge:begin.data.ticketUpdates.challenge}});assert.equal(identified.data.privateSessionReady,true);assert.equal(identified.data.userId,'11111111-1111-4111-8111-111111111111');const tickets={session:identified.data.ticketUpdates.session};outage=true;const transient=await f.post({step:'guest',tickets});assert.equal(transient.response.status,503);assert.deepEqual(transient.data.ticketUpdates,{});outage=false;revoke=true;const expired=await f.post({step:'guest',tickets});assert.equal(expired.response.status,401);assert.equal(expired.data.error,'private-session-expired');assert.equal(expired.data.ticketUpdates.session,null);assert.notEqual(expired.data.step,'signed-in');
+ }finally{stub.mock.restore()}
 });

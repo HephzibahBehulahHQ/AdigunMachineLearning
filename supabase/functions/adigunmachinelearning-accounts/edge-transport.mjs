@@ -5,7 +5,7 @@ const SLUG = 'adigunmachinelearning-accounts';
 const COOKIE_PREFIX = '__Host-adigunmachinelearning-';
 const TICKETS = Object.freeze({challenge:'account', trial:'trial', session:'session'});
 const FIELDS = new Set(['step','mode','email','password','code','allowStart','installationId','tickets']);
-const SEALED = /^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,1024}$/;
+const SEALED = /^[0-9a-f]{24}\.(?:[0-9a-f]{2}){17,8192}$/;
 const MAX = 16384;
 async function readJSON(request) {
   const reader = request.body?.getReader(); if (!reader) throw Error('body');
@@ -63,7 +63,7 @@ export function createEdgeAccountHandler({core, env}) {
       // Explicit bearer tickets are converted only inside this server process.
       // No cross-site cookies, corporate account proxy or caller-selected provider.
       const internal = new Request(PRODUCT_ORIGIN + '/api/account', {method:'POST',
-        headers:{'Origin':PRODUCT_ORIGIN,'Content-Type':'application/json','Cookie':cookieParts.join('; '),
+        headers:{'Origin':PRODUCT_ORIGIN,'Content-Type':'application/json','Accept':request.headers.get('Accept')||'application/json','Cookie':cookieParts.join('; '),
           // Conservative global product throttle; never trust a caller-provided IP.
           'CF-Connecting-IP':'edge-global'}, body:JSON.stringify(body)});
       const result = await core.fetch(internal,env);

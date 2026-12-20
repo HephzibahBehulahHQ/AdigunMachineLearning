@@ -14,12 +14,15 @@ async function fixture(fn){
  let record={version:1,installationId:'ffb7a09c-afbe-4c09-9bad-40dc2159e8ee',revision:0,tickets:{}};
  const store={read:async()=>structuredClone(record),apply:async(snapshot,updates)=>{if(snapshot.revision!==record.revision)return{record:structuredClone(record),conflict:true};const tickets={...record.tickets};for(const[k,v]of Object.entries(updates)){if(v===null)delete tickets[k];else tickets[k]=v;}const changed=JSON.stringify(tickets)!==JSON.stringify(record.tickets);record={...record,tickets,revision:record.revision+Number(changed)};return{record:structuredClone(record),changed,conflict:false};}};
  const upstream=async(input,options)=>{
-  const url=new URL(input),body=JSON.parse(options.body);assert.equal(url.origin,base);assert.equal(options.redirect,'error');calls.push({path:url.pathname,body,headers:options.headers});
+  const url=new URL(input),body=options.body?JSON.parse(options.body):null;assert.equal(url.origin,base);assert.equal(options.redirect,'error');calls.push({path:url.pathname,body,headers:options.headers});
   if(url.pathname==='/rest/v1/rpc/'+product+'account_rate_limit')return Response.json(true);
+  if(url.pathname==='/auth/v1/user')return Response.json({id:'11111111-1111-4111-8111-111111111111',email_confirmed_at:'2026-01-01'});
+  if(url.pathname==='/rest/v1/rpc/'+product+'has_verified_product_session')return Response.json(true);
+  if(url.pathname==='/auth/v1/logout')return new Response(null,{status:204});
   if(url.pathname==='/auth/v1/otp'){assert.equal(body.email,email);state.otpUsed=false;return Response.json({});}
   if(url.pathname==='/auth/v1/verify'){
    if(state.otpUsed||body.token!==otp)return Response.json({error:'SYNTHETIC_INVALID_OR_REPLAYED_OTP'},{status:401});
-   state.otpUsed=true;return Response.json({access_token:'SYNTHETIC_FRESH_ACCESS',refresh_token:'SYNTHETIC_REFRESH',user:{id:state.crossUID?'SYNTHETIC_OTHER_UID':'SYNTHETIC_OWN_UID',email:state.crossEmail?'other@example.invalid':email,email_confirmed_at:'2026-01-01',is_anonymous:false}});
+   state.otpUsed=true;return Response.json({access_token:'SYNTHETIC_FRESH_ACCESS',refresh_token:'SYNTHETIC_REFRESH',user:{id:state.crossUID?'22222222-2222-4222-8222-222222222222':'11111111-1111-4111-8111-111111111111',email:state.crossEmail?'other@example.invalid':email,email_confirmed_at:'2026-01-01',is_anonymous:false}});
   }
   assert.equal(body.worker_proof,'b'.repeat(72));assert.match(body.password_proof,/^[0-9a-f]{64}$/);assert.equal(body.email_address,email);assert.equal(options.headers['Content-Profile'],'public');
   if(url.pathname==='/rest/v1/rpc/'+product+'check_product_password')return Response.json(body.password_proof===state.proof);
@@ -40,13 +43,13 @@ async function fixture(fn){
  const noAuthority=async()=>{assert.equal(adapter.mode(),'locked');assert.equal((await store.read()).tickets.session,undefined);};
  try{await fn({adapter,store,state,calls,raw,begin,verify,noAuthority});}finally{adapter.dispose();globalThis.fetch=prior;record=null;}
 }
-test('new registration must activate AND authorize same fresh session before real sealed8h sign-in',()=>fixture(async f=>{
- await f.begin();const signed=await f.verify();assert.equal(signed.step,'signed-in');assert.equal(signed.expiresAt-signed.serverNow,28800000);assert.equal(f.adapter.mode(),'member');assert((await f.store.read()).tickets.session);assert.equal((await f.store.read()).tickets.challenge,undefined);
- const operations=f.calls.filter(c=>/activate_product_account|verify_product_session/.test(c.path));assert.equal(operations.length,2);assert.equal(operations[0].body.password_proof,operations[1].body.password_proof);assert.equal(operations[0].headers.Authorization,operations[1].headers.Authorization);
+test('registration verifies account without signing in; separate fresh OTP issues private identity',()=>fixture(async f=>{
+ await f.begin();assert.equal((await f.verify()).step,'registered');await f.noAuthority();await f.begin('sign-in');const signed=await f.verify();assert.equal(signed.step,'signed-in');assert.equal(signed.userId,'11111111-1111-4111-8111-111111111111');assert.equal(signed.privateSessionReady,true);assert.equal(signed.expiresAt-signed.serverNow,28800000);assert.equal(f.adapter.mode(),'member');assert((await f.store.read()).tickets.session);assert.equal((await f.store.read()).tickets.challenge,undefined);
+ const operations=f.calls.filter(c=>/activate_product_account|verify_product_session/.test(c.path));assert.equal(operations.length,3);assert.equal(operations[0].body.password_proof,operations[1].body.password_proof);assert.equal(operations[0].headers.Authorization,operations[1].headers.Authorization);
  for(const secret of ['SYNTHETIC_FRESH_ACCESS','SYNTHETIC_REFRESH','b'.repeat(72),'a'.repeat(72)])assert(!JSON.stringify(signed).includes(secret));
 }));
 test('previous activation plus same current password resumes via fresh OTP, with no password overwrite',()=>fixture(async f=>{
- await f.begin();await f.verify();const proof=f.state.proof;await f.adapter.request({step:'sign-out'});await f.begin();assert.equal((await f.verify()).step,'signed-in');assert.equal(f.state.proof,proof);assert.equal(f.calls.filter(c=>c.path.endsWith('verify_product_session')).length,2);
+ await f.begin();await f.verify();const proof=f.state.proof;await f.adapter.request({step:'sign-out'});await f.begin();assert.equal((await f.verify()).step,'registered');await f.noAuthority();await f.begin('sign-in');assert.equal((await f.verify()).step,'signed-in');assert.equal(f.state.proof,proof);assert.equal(f.calls.filter(c=>c.path.endsWith('verify_product_session')).length,3);
 }));
 test('existing product password mismatch cannot use duplicate registration to overwrite password or gain authority',()=>fixture(async f=>{
  await f.begin();await f.verify();const proof=f.state.proof;await f.adapter.request({step:'sign-out'});await f.begin('register','SYNTHETIC_DIFFERENT_password');await assert.rejects(f.verify(),/invalid/);await f.noAuthority();assert.equal(f.state.proof,proof);
@@ -61,8 +64,8 @@ test('cross-email provider user is rejected before activation; existing same-ema
  await fixture(async f=>{f.state.crossEmail=true;await f.begin();await assert.rejects(f.verify());await f.noAuthority();assert.equal(f.calls.some(c=>c.path.endsWith('activate_product_account')),false);});
  await fixture(async f=>{await f.begin();await f.verify();await f.adapter.request({step:'sign-out'});f.state.crossUID=true;await f.begin();await assert.rejects(f.verify());await f.noAuthority();});
 });
-test('explicit successful password reset requires same fresh OTP session authorization and signs in without second email',()=>fixture(async f=>{
- await f.begin();await f.verify();await f.adapter.request({step:'sign-out'});const count=f.calls.filter(c=>c.path==='/auth/v1/otp').length;await f.begin('reset-password','SYNTHETIC_NEW_password');assert.equal((await f.verify()).step,'signed-in');assert.equal(f.calls.filter(c=>c.path==='/auth/v1/otp').length,count+1);
+test('password reset requires verification, then separate fresh sign-in OTP',()=>fixture(async f=>{
+ await f.begin();await f.verify();await f.adapter.request({step:'sign-out'});const count=f.calls.filter(c=>c.path==='/auth/v1/otp').length;await f.begin('reset-password','SYNTHETIC_NEW_password');assert.equal((await f.verify()).step,'password-reset');await f.noAuthority();await f.begin('sign-in','SYNTHETIC_NEW_password');assert.equal((await f.verify()).step,'signed-in');assert.equal(f.calls.filter(c=>c.path==='/auth/v1/otp').length,count+2);
 }));
 test('reset false cannot grant session even when old password would match; reset true/session false stays closed',async()=>{
  await fixture(async f=>{await f.begin();await f.verify();await f.adapter.request({step:'sign-out'});f.state.denyReset=true;const count=f.calls.filter(c=>c.path.endsWith('verify_product_session')).length;await f.begin('reset-password');await assert.rejects(f.verify());await f.noAuthority();assert.equal(f.calls.filter(c=>c.path.endsWith('verify_product_session')).length,count);});
