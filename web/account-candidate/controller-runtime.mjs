@@ -1,3 +1,5 @@
+import {nativeProjectIO} from '../native-project-io.mjs?v=4c35f2540893';
+import {authorityToken,acceptsAuthority,verifiedWorkspaceOwner} from '../account-authority.mjs';
 import {bindAccountAuthority,refreshAuthority} from '../account-authority.mjs';
 // Product-owned runtime shared by the fixed production composition and explicit local tests.
 import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs?v=1b194653f723';
@@ -7,7 +9,7 @@ import {createNativeAccountAdapter} from './native-adapter.mjs?v=5dcfc136b1ca';
 export function mountAccountRuntime({document:doc,fetcher,store,now,localCandidate}){
  if(typeof fetcher!=='function'||!store||typeof localCandidate!=='boolean')throw Error('EXPLICIT_PRODUCT_RUNTIME_DEPENDENCIES_REQUIRED');
  const win=doc.defaultView,clock=createAccessClock(now),controls=doc.querySelector('#controls');
- let closed=false,entering=false,needsProbe=false,adapter;
+ let closed=false,entering=false,needsProbe=false,adapter,deferredIO=null;
  const channel=typeof win.BroadcastChannel==='function'?new win.BroadcastChannel('adigunmachinelearning-account-change-v1'):null;
  let unbind=()=>{};const disabledBeforeLock=new Map();
  const safeSelector='[data-close-panel],#workbench-cancel,#workbench-clear,#clear-local';
@@ -35,11 +37,12 @@ export function mountAccountRuntime({document:doc,fetcher,store,now,localCandida
    else await view.refresh({allowStart:false});
   }catch{clock.lock();access();}finally{entering=false;if(needsProbe&&!closed){needsProbe=false;void enter();}}
  }
- function invalidate(){adapter.invalidate();access();if(inStudio()){if(entering)needsProbe=true;else void enter();}}
+ function invalidate(){deferredIO=null;adapter.invalidate();access();if(inStudio()){if(entering)needsProbe=true;else void enter();}}
  if(channel)channel.onmessage=invalidate;
- const onFocus=()=>{if(inStudio()){adapter.invalidate();access();if(entering)needsProbe=true;else void enter();}};
+ const onFocus=()=>{if(inStudio()){if(clock.remaining()>0&&nativeProjectIO.pending()){deferredIO={token:authorityToken(),owner:verifiedWorkspaceOwner()};return;}invalidate();}};
+ const stopIO=nativeProjectIO.onFinish(entry=>{if(!deferredIO||entry.token!==deferredIO.token||nativeProjectIO.pending())return;const held=deferredIO;deferredIO=null;if(closed||!inStudio()||!acceptsAuthority(held.token)||verifiedWorkspaceOwner()!==held.owner)return;void adapter.request({step:'guest',allowStart:false}).catch(()=>{clock.lock();access();});});
  const onVisible=()=>{if(doc.visibilityState==='visible')onFocus();};
- const onHide=()=>{adapter.invalidate();access();};const onShow=event=>{if(event.persisted)invalidate();};win.addEventListener('pagehide',onHide);win.addEventListener('pageshow',onShow);win.addEventListener('hashchange',enter);win.addEventListener('focus',onFocus);doc.addEventListener('visibilitychange',onVisible);
+ const onHide=()=>{deferredIO=null;adapter.invalidate();access();};const onShow=event=>{if(event.persisted)invalidate();};win.addEventListener('pagehide',onHide);win.addEventListener('pageshow',onShow);win.addEventListener('hashchange',enter);win.addEventListener('focus',onFocus);doc.addEventListener('visibilitychange',onVisible);
   // Only operation controls are disabled; navigation stays reachable.
  const inputEvents=['pointerdown','mousedown','touchstart','click','dblclick','keydown','beforeinput','input','change','submit','drop','paste','cut','wheel'];
  function guardInput(event){
@@ -52,5 +55,5 @@ export function mountAccountRuntime({document:doc,fetcher,store,now,localCandida
  }
  for(const name of inputEvents)controls.addEventListener(name,guardInput,{capture:true,passive:false});
  const interval=win.setInterval(access,250);access();void enter();
- return {view,adapter,clock,dispose(){closed=true;unbind();for(const name of inputEvents)controls.removeEventListener(name,guardInput,true);win.clearInterval(interval);win.removeEventListener('pagehide',onHide);win.removeEventListener('pageshow',onShow);win.removeEventListener('hashchange',enter);win.removeEventListener('focus',onFocus);doc.removeEventListener('visibilitychange',onVisible);channel?.close();view.dispose();void Promise.resolve(store.close()).catch(()=>{});for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();controls.inert=false;delete controls.dataset.accountLocked;}};
+ return {view,adapter,clock,dispose(){closed=true;stopIO();unbind();for(const name of inputEvents)controls.removeEventListener(name,guardInput,true);win.clearInterval(interval);win.removeEventListener('pagehide',onHide);win.removeEventListener('pageshow',onShow);win.removeEventListener('hashchange',enter);win.removeEventListener('focus',onFocus);doc.removeEventListener('visibilitychange',onVisible);channel?.close();view.dispose();void Promise.resolve(store.close()).catch(()=>{});for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();controls.inert=false;delete controls.dataset.accountLocked;}};
 }
