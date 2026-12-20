@@ -22,7 +22,7 @@ async function fixture(fn){
   if(url.pathname==='/auth/v1/otp'){assert.equal(body.email,email);state.otpUsed=false;return Response.json({});}
   if(url.pathname==='/auth/v1/verify'){
    if(state.otpUsed||body.token!==otp)return Response.json({error:'SYNTHETIC_INVALID_OR_REPLAYED_OTP'},{status:401});
-   state.otpUsed=true;return Response.json({access_token:'SYNTHETIC_FRESH_ACCESS',refresh_token:'SYNTHETIC_REFRESH',user:{id:state.crossUID?'22222222-2222-4222-8222-222222222222':'11111111-1111-4111-8111-111111111111',email:state.crossEmail?'other@example.invalid':email,email_confirmed_at:'2026-01-01',is_anonymous:false}});
+   state.otpUsed=true;return Response.json({access_token:'SYNTHETIC_FRESH_ACCESS',expires_at:Math.floor(Date.now()/1000)+43200,refresh_token:'SYNTHETIC_REFRESH',user:{id:state.crossUID?'22222222-2222-4222-8222-222222222222':'11111111-1111-4111-8111-111111111111',email:state.crossEmail?'other@example.invalid':email,email_confirmed_at:'2026-01-01',is_anonymous:false}});
   }
   assert.equal(body.worker_proof,'b'.repeat(72));assert.match(body.password_proof,/^[0-9a-f]{64}$/);assert.equal(body.email_address,email);assert.equal(options.headers['Content-Profile'],'public');
   if(url.pathname==='/rest/v1/rpc/'+product+'check_product_password')return Response.json(body.password_proof===state.proof);

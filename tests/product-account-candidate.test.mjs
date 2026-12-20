@@ -12,8 +12,8 @@ const hash=s=>createHash('sha256').update(s).digest('hex');
 const post=(handler,body)=>handler(new Request(endpoint,{method:'POST',headers:{Origin:PRODUCT_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(body)}));
 test('identity candidate core/transport are pinned; original account SQL remains unchanged',async()=>{
  for(const [path,expected]of [
- ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','d542b6d6b33dd584f2ebb8e345e5e111dafdc89dd4dd8d262c6c4775c05bce49'],
- ['supabase/functions/adigunmachinelearning-accounts/edge-transport.mjs','1516e59112f9e928f395585dafa7caddac9f9b340e1bcea083a1f51292cf61a5'],
+ ['supabase/functions/adigunmachinelearning-accounts/account-core.mjs','efaf14720ecfdf35f4d7a47cae3958e93abcf30b081e535410cb8436bcca752e'],
+ ['supabase/functions/adigunmachinelearning-accounts/edge-transport.mjs','3827807e6176a2ef823dd0da5fac067cf88a96f33ace254d85b1cf8427b137bf'],
  ['supabase/migrations/20261213000300_adigunmachinelearning_product_accounts.sql','6c863141501c058011fe27245e71e43337a1a0dadc7b18bdf6855bcea7993f2c']])
   assert.equal(hash((await read(path)).replaceAll('adigunmachinelearning','adigunoscilloscope')),expected);
 });
