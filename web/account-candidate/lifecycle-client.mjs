@@ -12,6 +12,7 @@ export function withResetCleanup({client,store,onResetStart=()=>{},onChanged=()=
    }
    return result;
   },
+  clearChallenge:()=>client.clearChallenge?.(),
   invalidate:()=>client.invalidate()
  };
 }

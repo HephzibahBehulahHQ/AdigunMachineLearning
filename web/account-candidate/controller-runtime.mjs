@@ -1,9 +1,9 @@
 import {bindAccountAuthority,refreshAuthority} from '../account-authority.mjs';
 // Product-owned runtime shared by the fixed production composition and explicit local tests.
-import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs?v=03519663178b';
-import {withResetCleanup} from './lifecycle-client.mjs?v=a429d6c93c0c';
-import {mountNativeAccount,ACCOUNT_COPY} from './native-account.mjs?v=59d0f6ad6974';
-import {createNativeAccountAdapter} from './native-adapter.mjs';
+import {createAccountClient,createAccessClock,ACCOUNT_ENDPOINT} from './account-client.mjs?v=1b194653f723';
+import {withResetCleanup} from './lifecycle-client.mjs?v=53a3d22dbe87';
+import {mountNativeAccount,ACCOUNT_COPY} from './native-account.mjs?v=6df806af2b1c';
+import {createNativeAccountAdapter} from './native-adapter.mjs?v=5dcfc136b1ca';
 export function mountAccountRuntime({document:doc,fetcher,store,now,localCandidate}){
  if(typeof fetcher!=='function'||!store||typeof localCandidate!=='boolean')throw Error('EXPLICIT_PRODUCT_RUNTIME_DEPENDENCIES_REQUIRED');
  const win=doc.defaultView,clock=createAccessClock(now),controls=doc.querySelector('#controls');
@@ -20,7 +20,7 @@ export function mountAccountRuntime({document:doc,fetcher,store,now,localCandida
  const lifecycle=withResetCleanup({client,store,onResetStart:()=>{clock.lock();access();},onChanged:()=>channel?.postMessage({changed:true})});
  adapter=createNativeAccountAdapter({client:lifecycle,clock,endpoint:ACCOUNT_ENDPOINT,onAuthority:access});
  unbind=bindAccountAuthority(adapter);
- const view=mountNativeAccount({document:doc,client:adapter,localCandidate,initialMessage:'required'});
+ const view=mountNativeAccount({document:doc,client:adapter,localCandidate,initialMessage:'required',preserveChallengeOnClose:true,onOpen:()=>void view.refresh({allowStart:false})});
  function updateIcon(){
   const button=doc.querySelector('.studio-toolbar [data-ml-account]');if(!button)return;
   const mode=clock.mode(),language=doc.documentElement.lang;
@@ -37,9 +37,9 @@ export function mountAccountRuntime({document:doc,fetcher,store,now,localCandida
  }
  function invalidate(){adapter.invalidate();access();if(inStudio()){if(entering)needsProbe=true;else void enter();}}
  if(channel)channel.onmessage=invalidate;
- const onFocus=()=>{if(inStudio()){access();if(entering)needsProbe=true;else void enter();}};
+ const onFocus=()=>{if(inStudio()){adapter.invalidate();access();if(entering)needsProbe=true;else void enter();}};
  const onVisible=()=>{if(doc.visibilityState==='visible')onFocus();};
- win.addEventListener('hashchange',enter);win.addEventListener('focus',onFocus);doc.addEventListener('visibilitychange',onVisible);
+ const onHide=()=>{adapter.invalidate();access();};const onShow=event=>{if(event.persisted)invalidate();};win.addEventListener('pagehide',onHide);win.addEventListener('pageshow',onShow);win.addEventListener('hashchange',enter);win.addEventListener('focus',onFocus);doc.addEventListener('visibilitychange',onVisible);
   // Only operation controls are disabled; navigation stays reachable.
  const inputEvents=['pointerdown','mousedown','touchstart','click','dblclick','keydown','beforeinput','input','change','submit','drop','paste','cut','wheel'];
  function guardInput(event){
@@ -52,5 +52,5 @@ export function mountAccountRuntime({document:doc,fetcher,store,now,localCandida
  }
  for(const name of inputEvents)controls.addEventListener(name,guardInput,{capture:true,passive:false});
  const interval=win.setInterval(access,250);access();void enter();
- return {view,adapter,clock,dispose(){closed=true;unbind();for(const name of inputEvents)controls.removeEventListener(name,guardInput,true);win.clearInterval(interval);win.removeEventListener('hashchange',enter);win.removeEventListener('focus',onFocus);doc.removeEventListener('visibilitychange',onVisible);channel?.close();view.dispose();void Promise.resolve(store.close()).catch(()=>{});for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();controls.inert=false;delete controls.dataset.accountLocked;}};
+ return {view,adapter,clock,dispose(){closed=true;unbind();for(const name of inputEvents)controls.removeEventListener(name,guardInput,true);win.clearInterval(interval);win.removeEventListener('pagehide',onHide);win.removeEventListener('pageshow',onShow);win.removeEventListener('hashchange',enter);win.removeEventListener('focus',onFocus);doc.removeEventListener('visibilitychange',onVisible);channel?.close();view.dispose();void Promise.resolve(store.close()).catch(()=>{});for(const[node,disabled]of disabledBeforeLock)if(node.isConnected)node.disabled=disabled;disabledBeforeLock.clear();controls.inert=false;delete controls.dataset.accountLocked;}};
 }

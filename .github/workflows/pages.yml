@@ -33,6 +33,7 @@ jobs:
           trap 'kill "$test_server_pid"' EXIT
           export MACHINELEARNING_TEST_URL="http://127.0.0.1:33469/"
           node tests/browser/cinematic-landing.cjs
+          node tests/browser/native-account-isolation.cjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
@@ -60,7 +61,7 @@ jobs:
               raise SystemExit('Only the current main source may publish.')
           expected = os.environ['GITHUB_SHA']
           request = urllib.request.Request('https://api.github.com/repos/' + os.environ['GITHUB_REPOSITORY'] + '/git/ref/heads/main',
-              headers={'Authorization': 'Bearer ' + os.environ['GH_READ_TOKEN'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'HB-CyberSpace-release-guard'})
+              headers={'Authorization': 'Bearer ' + os.environ['GH_READ_TOKEN'], 'Accept': 'application/vnd.github+json', 'User-Agent': 'HB-MachineLearning-release-guard'})
           with urllib.request.urlopen(request, timeout=20) as response:
               actual = json.load(response)['object']['sha']
           if actual != expected:
