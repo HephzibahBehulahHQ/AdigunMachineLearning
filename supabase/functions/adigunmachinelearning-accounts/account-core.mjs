@@ -1,4 +1,4 @@
-import {confirmedIdentity,validMemberId} from './private-identity.mjs';
+import {confirmedIdentity,validMemberId,providerDeadline} from './private-identity.mjs';
 const providerOrigin = 'https://fqcbfnktdvqojyezxeis.supabase.co';
 const productOrigin = 'https://adigunmachinelearning.hephzibahbehulah.com';
 const cookieName = "__Host-adigunmachinelearning-account";
@@ -53,8 +53,8 @@ async function handleRequest(request, env, origin) {
     if (body?.step === "verify")
       return await verify(body, request, env, origin);
     return reply(400, { error: "invalid-request" });
-  } catch {
-    return reply(503, { error: "account-unavailable" });
+  } catch(error) {
+    return reply(error?.status===429?429:503,{error:error?.status===429?'wait-and-retry':'account-unavailable'},undefined,error?.retryAfter);
   }
 }
 
@@ -72,8 +72,9 @@ async function guestTrial(body, request, env) {
   const now = Date.now();
   if (session?.kind === "session" && session.expiresAt > now){
     const identified=validMemberId(session.userId),userId=await confirmedIdentity(session,(...args)=>provider(env,...args));
-    if(identified&&!userId)return reply(401,{error:'private-session-expired'},cookie('',0,sessionCookieName));
-    return reply(200, { step: "signed-in", expiresAt: session.expiresAt, serverNow: now, remainingMs: session.expiresAt - now,userId,privateSessionReady:!!userId,privateStorageReady:false });
+    const expiresAt=identified?Math.min(session.expiresAt,providerDeadline(session)):session.expiresAt;
+    if(identified&&(!userId||!Number.isSafeInteger(expiresAt)||expiresAt<=now))return reply(401,{error:'private-session-expired'},cookie('',0,sessionCookieName));
+    return reply(200, { step: "signed-in", expiresAt, serverNow: now, remainingMs: expiresAt - now,userId,privateSessionReady:!!userId,privateStorageReady:false });
   }
   const saved = readCookie(request, guestCookieName);
   const trial = saved ? await open(env, saved) : null;
@@ -244,11 +245,14 @@ async function verify(body, request, env, origin) {
   if(registration)return reply(200,{step:'registered'},cleared);
   if(recovery)return reply(200,{step:'password-reset'},[cleared,cookie('',0,sessionCookieName)]);
   const serverNow = Date.now();
-  const expiresAt = serverNow + sessionAge * 1000,identityCapable=(request.headers.get('Accept')||'').split(',').some(value=>value.trim()==='application/json;hb-account-identity=1'),userId=identityCapable?session.user.id.toLowerCase():null;
-  const sessionValue = await seal(env, identityCapable?{kind:"session",expiresAt,userId,accessToken:session.access_token}:{kind:"session",expiresAt});
-  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: sessionAge * 1000,userId,privateSessionReady:identityCapable,privateStorageReady:false}, [
+  const identityCapable=(request.headers.get('Accept')||'').split(',').some(value=>value.trim()==='application/json;hb-account-identity=1'),userId=identityCapable?session.user.id.toLowerCase():null;
+  const providerExpiresAt=Number.isSafeInteger(session.expires_at)?session.expires_at*1000:NaN;
+  if(identityCapable&&(!Number.isSafeInteger(providerExpiresAt)||providerExpiresAt<=serverNow))return reply(401,{error:'private-session-expired'},[cleared,cookie('',0,sessionCookieName)]);
+  const expiresAt=identityCapable?Math.min(serverNow+sessionAge*1000,providerExpiresAt):serverNow+sessionAge*1000;
+  const sessionValue = await seal(env, identityCapable?{kind:"session",expiresAt,providerExpiresAt,userId,accessToken:session.access_token}:{kind:"session",expiresAt});
+  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: expiresAt-serverNow,userId,privateSessionReady:identityCapable,privateStorageReady:false}, [
     cleared,
-    cookie(sessionValue, sessionAge, sessionCookieName),
+    cookie(sessionValue, Math.floor((expiresAt-serverNow)/1000), sessionCookieName),
   ]);
 }
 
@@ -286,11 +290,12 @@ async function rpc(env, name, data, token) {
   return allowed;
 }
 
-function reply(status, payload, setCookie) {
+function reply(status, payload, setCookie,retryAfter) {
   const headers = new Headers({
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
   });
+  if(retryAfter)headers.set('Retry-After',retryAfter);
   for (const value of [setCookie].flat().filter(Boolean))
     headers.append("Set-Cookie", value);
   return Response.json(payload, { status, headers });

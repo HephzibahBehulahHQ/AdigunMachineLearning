@@ -79,7 +79,7 @@ export function createEdgeAccountHandler({core, env}) {
         else if (SEALED.test(value)) updates[kind]=value;
         else throw Error('response');
       }
-      return reply(result.status,{...payload,ticketUpdates:updates},true);
+      const outgoing=reply(result.status,{...payload,ticketUpdates:updates},true);if(result.headers.has('Retry-After')){outgoing.headers.set('Retry-After',result.headers.get('Retry-After'));outgoing.headers.set('Access-Control-Expose-Headers','Retry-After');}return outgoing;
     } catch { return reply(503,{error:'account-unavailable'},true); }
   };
 }

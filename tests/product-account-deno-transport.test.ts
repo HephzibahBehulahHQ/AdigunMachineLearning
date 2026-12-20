@@ -45,7 +45,7 @@ Deno.test('actual Deno registration requires a separate fresh sign-in and sealed
   }
   if(url.pathname==='/auth/v1/verify'){
    check(body.email==='synthetic@example.invalid'&&body.token==='12345678'&&body.type==='email'&&issued>used,'Fresh ordinary eight-digit email-code verification');used=issued;
-   return Response.json({access_token:'synthetic-provider-access',refresh_token:'synthetic-refresh',user:{id:'11111111-1111-4111-8111-111111111111',email:'synthetic@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}});
+   return Response.json({access_token:'synthetic-provider-access',expires_at:Math.floor(Date.now()/1000)+43200,refresh_token:'synthetic-refresh',user:{id:'11111111-1111-4111-8111-111111111111',email:'synthetic@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false}});
   }
   check(['/rest/v1/rpc/adigunmachinelearning_activate_product_account','/rest/v1/rpc/adigunmachinelearning_verify_product_session','/rest/v1/rpc/adigunmachinelearning_check_product_password'].includes(url.pathname),'Only fixed own registration/sign-in RPCs');
   if(!url.pathname.endsWith('check_product_password'))check(new Headers(init?.headers).get('Authorization')==='Bearer synthetic-provider-access','Same fresh authenticated provider access required');
