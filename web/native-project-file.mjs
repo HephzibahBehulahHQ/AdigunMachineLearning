@@ -1,5 +1,5 @@
-import {encodeProject} from './native-project-codec.mjs?v=4c35f2540893';
-import {nativeProjectIO} from './native-project-io.mjs?v=4c35f2540893';
+import {encodeProject} from './native-project-codec.mjs?v=3e3099c08595';
+import {nativeProjectIO} from './native-project-io.mjs?v=3e3099c08595';
 export function saveNativeAnalysisFile(document,{isCurrent,picker=globalThis.showSaveFilePicker,download,beginIO=()=>nativeProjectIO.begin()}={}){
  if(!isCurrent())return Promise.reject(new DOMException('Stale analysis','AbortError'));const text=encodeProject(document),filename=document.name.replace(/[\\/:*?"<>|]/g,'_')+'.adigunml.json';
  if(typeof picker!=='function'){download(new Blob([text],{type:'application/json'}),filename);return Promise.resolve({status:'download-requested'});}

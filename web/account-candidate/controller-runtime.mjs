@@ -1,4 +1,4 @@
-import {nativeProjectIO} from '../native-project-io.mjs?v=4c35f2540893';
+import {nativeProjectIO} from '../native-project-io.mjs?v=3e3099c08595';
 import {authorityToken,acceptsAuthority,verifiedWorkspaceOwner} from '../account-authority.mjs';
 import {bindAccountAuthority,refreshAuthority} from '../account-authority.mjs';
 // Product-owned runtime shared by the fixed production composition and explicit local tests.

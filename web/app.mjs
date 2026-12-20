@@ -1,5 +1,5 @@
-import {mountNativeProjects} from './native-projects.mjs?v=4c35f2540893';
-import {validateAnalysis} from './native-project-codec.mjs?v=4c35f2540893';
+import {mountNativeProjects} from './native-projects.mjs?v=3e3099c08595';
+import {validateAnalysis} from './native-project-codec.mjs?v=3e3099c08595';
 import {initCanvasEditor} from './canvas-editor.mjs';
 import {canOperate,authorityToken,acceptsAuthority,onAuthorityChange,onBeforeAuthorityLoss,verifiedWorkspaceOwner} from './account-authority.mjs';
 import {initWorkbenchAssistant} from './workbench-assistant.mjs?v=5c3e10f4192b';
