@@ -1,6 +1,6 @@
 import {createAccountStore} from './account-client.mjs?v=1b194653f723';
 import {ACCOUNT_ORIGIN} from './native-account.mjs?v=6df806af2b1c';
-import {mountAccountRuntime} from './controller-runtime.mjs?v=750cf4ee9fd1';
+import {mountAccountRuntime} from './controller-runtime.mjs?v=074e7fe363bd';
 import {ACCOUNT_RELEASE_ATTESTATION as proof} from './release-attestation.mjs';
 export function productionAccountApproved(){return proof.status==='ROOT_APPROVED'&&/^[a-f0-9]{40}$/.test(proof.sourceCommit||'')&&[proof.backendReceipt,proof.guestAcceptance,proof.memberAcceptance].every(x=>typeof x==='string'&&x.length>0);}
 // No endpoint/fetcher/store/identity options exist on the production API.
