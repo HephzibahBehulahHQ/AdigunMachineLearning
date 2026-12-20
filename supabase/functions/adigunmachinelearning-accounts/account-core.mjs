@@ -71,7 +71,8 @@ async function guestTrial(body, request, env) {
   const session = await open(env, readCookie(request, sessionCookieName));
   const now = Date.now();
   if (session?.kind === "session" && session.expiresAt > now){
-    const userId=await confirmedIdentity(session,(...args)=>provider(env,...args));
+    const identified=validMemberId(session.userId),userId=await confirmedIdentity(session,(...args)=>provider(env,...args));
+    if(identified&&!userId)return reply(401,{error:'private-session-expired'},cookie('',0,sessionCookieName));
     return reply(200, { step: "signed-in", expiresAt: session.expiresAt, serverNow: now, remainingMs: session.expiresAt - now,userId,privateSessionReady:!!userId,privateStorageReady:false });
   }
   const saved = readCookie(request, guestCookieName);
@@ -243,9 +244,9 @@ async function verify(body, request, env, origin) {
   if(registration)return reply(200,{step:'registered'},cleared);
   if(recovery)return reply(200,{step:'password-reset'},[cleared,cookie('',0,sessionCookieName)]);
   const serverNow = Date.now();
-  const expiresAt = serverNow + sessionAge * 1000,userId=session.user.id.toLowerCase();
-  const sessionValue = await seal(env, {kind: "session", expiresAt,userId,accessToken:session.access_token});
-  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: sessionAge * 1000,userId,privateSessionReady:true,privateStorageReady:false}, [
+  const expiresAt = serverNow + sessionAge * 1000,identityCapable=(request.headers.get('Accept')||'').split(',').some(value=>value.trim()==='application/json;hb-account-identity=1'),userId=identityCapable?session.user.id.toLowerCase():null;
+  const sessionValue = await seal(env, identityCapable?{kind:"session",expiresAt,userId,accessToken:session.access_token}:{kind:"session",expiresAt});
+  return reply(200, {step: "signed-in", expiresAt, serverNow, remainingMs: sessionAge * 1000,userId,privateSessionReady:identityCapable,privateStorageReady:false}, [
     cleared,
     cookie(sessionValue, sessionAge, sessionCookieName),
   ]);

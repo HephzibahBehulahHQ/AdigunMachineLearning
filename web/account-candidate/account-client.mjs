@@ -88,14 +88,16 @@ export function createAccountClient({store=createAccountStore(),fetcher=globalTh
  }
  function request(body){
   if(!plain(body)||!['guest','begin','verify','sign-out'].includes(body.step)||Object.keys(body).some(k=>!['step','allowStart','mode','email','password','code'].includes(k)))return Promise.reject(Error('invalid'));
+  if(body.step==='sign-out')generation++;
   // Capture identity when the caller enqueues the operation, before either queue.
   const requestGeneration=generation,startMono=time.mono(),startWall=time.wall();
   const current=()=>{if(requestGeneration!==generation)throw Error('stale');};
   const task=async()=>{
    current();
    let snapshot;try{snapshot=await store.read();}catch{onStorageFailure();throw Error('storage');}
-   current();
-   const response=await fetcher(ACCOUNT_ENDPOINT,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,...(body.allowStart?{installationId:snapshot.installationId}:{}),tickets:snapshot.tickets}),signal:AbortSignal.timeout(15000)});
+   current();const outgoingTickets={...snapshot.tickets};
+   if(body.step==='sign-out'){const cleared=await store.apply(snapshot,{session:null,challenge:null});current();if(cleared.conflict)throw Error('stale');snapshot=cleared.record;if(cleared.changed)onTicketChange();current();}
+   const response=await fetcher(ACCOUNT_ENDPOINT,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json',Accept:'application/json;hb-account-identity=1, application/json;q=0.9'},body:JSON.stringify({...body,...(body.allowStart?{installationId:snapshot.installationId}:{}),tickets:outgoingTickets}),signal:AbortSignal.timeout(15000)});
    if(requestGeneration!==generation){await response.body?.cancel().catch(()=>{});throw Error('stale');}
    const data=await readResponse(response);
    if(requestGeneration!==generation)throw Error('stale');
@@ -108,7 +110,7 @@ export function createAccountClient({store=createAccountStore(),fetcher=globalTh
    if(!response.ok)throw Error(response.status===429?'wait':[400,401,409].includes(response.status)?'invalid':'unavailable');
    // Storage wait is part of response age, including a queued/slow IDB commit.
    const elapsed=Math.max(0,time.mono()-startMono,time.wall()-startWall);
-   return {data,elapsed,record:saved.record};
+   return {data,elapsed,record:saved.record,pendingChallenge:!!saved.record.tickets.challenge};
   };
   const operation=()=>{current();return globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(databaseName,task):task();};
   const pending=queue.then(operation);queue=pending.catch(()=>{});return pending;
