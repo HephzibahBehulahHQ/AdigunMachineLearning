@@ -1,7 +1,10 @@
 /* Local candidate only; inherits the native dark/light variables. */
-#ml-account-dialog{width:min(480px,calc(100% - 24px));max-height:88dvh;overflow:auto;padding:16px;color:var(--ink);background:var(--panel)}
+#ml-account-dialog{width:min(420px,calc(100% - 24px));max-height:88dvh;overflow:auto;padding:16px;color:var(--ink);background:var(--panel)}
 #ml-account-dialog .ml-account-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #ml-account-dialog h2{font-size:20px;margin:0}#ml-account-dialog label{display:grid;gap:5px;margin:10px 0;font-size:13px}
 #ml-account-dialog input,#ml-account-dialog select{width:100%;min-width:0;min-height:44px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px}
 #ml-account-dialog [role=status]{font-size:13px;overflow-wrap:anywhere}#ml-account-dialog output{display:block;color:var(--gold);font:13px ui-monospace,monospace;margin:10px 0}
 .pages [data-ml-account]{font:12px system-ui;width:auto;padding:5px 8px;min-height:32px}
+
+#ml-account-dialog .ml-account-top{position:sticky;top:-16px;background:var(--panel);z-index:2;padding:8px 0}
+#ml-account-dialog .ml-account-tabs{display:flex;gap:8px;margin:12px 0}#ml-account-dialog .ml-account-tabs button{flex:1;min-height:44px}#ml-account-dialog .ml-account-tabs [aria-pressed=true]{border-color:var(--cyan);color:var(--cyan)}#ml-account-dialog .ml-account-link{background:transparent;min-height:36px;font-size:13px}#ml-account-dialog [hidden]{display:none!important}

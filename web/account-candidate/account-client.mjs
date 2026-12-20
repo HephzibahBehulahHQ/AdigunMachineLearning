@@ -115,5 +115,5 @@ export function createAccountClient({store=createAccountStore(),fetcher=globalTh
   const operation=()=>{current();return globalThis.navigator?.locks?.request?globalThis.navigator.locks.request(databaseName,task):task();};
   const pending=queue.then(operation);queue=pending.catch(()=>{});return pending;
  }
- return {request,invalidate(){generation++;}};
+ return {request,async clearChallenge(){const turn=++generation,snapshot=await store.read();if(turn!==generation)throw Error('stale');const saved=await store.apply(snapshot,{challenge:null});if(turn!==generation||saved.conflict)throw Error('stale');if(saved.changed)onTicketChange();},invalidate(){generation++;}};
 }

@@ -1,7 +1,7 @@
-import {createAccountClient,createAccountStore,createAccessClock,ACCOUNT_ENDPOINT} from './account-candidate/account-client.mjs?v=03519663178b';
-import {createNativeAccountAdapter} from './account-candidate/native-adapter.mjs';
-import {withResetCleanup} from './account-candidate/lifecycle-client.mjs?v=a429d6c93c0c';
-import {mountNativeAccount} from './account-candidate/native-account.mjs?v=59d0f6ad6974';
+import {createAccountClient,createAccountStore,createAccessClock,ACCOUNT_ENDPOINT} from './account-candidate/account-client.mjs?v=1b194653f723';
+import {createNativeAccountAdapter} from './account-candidate/native-adapter.mjs?v=5dcfc136b1ca';
+import {withResetCleanup} from './account-candidate/lifecycle-client.mjs?v=53a3d22dbe87';
+import {mountNativeAccount} from './account-candidate/native-account.mjs?v=6df806af2b1c';
 // A permanent public account page. User-opened nonstarting session check only; no trial start or Studio activation.
 const store=createAccountStore(),clock=createAccessClock();
 const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('adigunmachinelearning-account-change-v1'):null;
